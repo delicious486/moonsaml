@@ -107,6 +107,21 @@ fn extract_trusted_keys_from_json(
     }
     _ => ()
   }
+  match j_get_str(obj, "sp_metadata_xml") {
+    Some(meta_xml) if meta_xml != "" => {
+      let sp_meta = @saml.parse_sp_metadata(meta_xml) catch {
+        err => raise @xmldsig.DsigError::InvalidCertificate(reason="\{err}")
+      }
+      let vk_opt = sp_meta.verifying_key() catch {
+        err => raise @xmldsig.DsigError::InvalidCertificate(reason="\{err}")
+      }
+      match vk_opt {
+        Some(k) => keys.push(k)
+        None => ()
+      }
+    }
+    _ => ()
+  }
   keys
 }
 
@@ -421,6 +436,58 @@ pub fn eval_json_command(payload : String) -> String {
         force_authn=j_get_bool(obj, "force_authn", false),
       )
       ({ "ok": Json(true), "xml": Json(xml_out) } : Json).stringify()
+    }
+    "build_signed_authn_request" => {
+      let priv_pem = match j_get_str(obj, "private_key_pem") {
+        Some(v) => v
+        None => return err_json("missing_field", "missing 'private_key_pem'")
+      }
+      let sig_alg_str = j_get_str(obj, "sig_alg").unwrap_or("rsa-sha256")
+      let sig_alg = match parse_sig_alg_name(sig_alg_str) {
+        Some(a) => a
+        None =>
+          return err_json("unsupported_alg", "unknown sig_alg '\{sig_alg_str}'")
+      }
+      let sk = @xmldsig.parse_signing_key_pem(priv_pem) catch {
+        err => return err_json("key_error", "\{err}", detail=Json(err))
+      }
+      let xml_out = @saml.build_signed_authn_request(
+        id=j_get_str(obj, "id").unwrap_or("_req_1"),
+        issue_instant_unix=j_get_int64(obj, "issue_instant_unix", 1798027200L),
+        issuer=j_get_str(obj, "issuer").unwrap_or("https://sp.example.com"),
+        destination=j_get_str(obj, "destination").unwrap_or(
+          "https://idp.example.com/sso",
+        ),
+        acs_url=j_get_str(obj, "acs_url").unwrap_or(
+          "https://sp.example.com/acs",
+        ),
+        signing_key=sk,
+        force_authn=j_get_bool(obj, "force_authn", false),
+        sig_alg~,
+        cert_b64=j_get_str(obj, "cert_b64").unwrap_or(""),
+      ) catch {
+        err => return err_json("saml_error", "\{err}", detail=Json(err))
+      }
+      ({ "ok": Json(true), "xml": Json(xml_out) } : Json).stringify()
+    }
+    "verify_authn_request" => {
+      let xml_str = match j_get_str(obj, "xml") {
+        Some(v) => v
+        None => return err_json("missing_field", "missing 'xml'")
+      }
+      let keys = extract_trusted_keys_from_json(obj) catch {
+        err => return err_json("key_error", "\{err}", detail=Json(err))
+      }
+      let req = @saml.verify_signed_authn_request(
+        xml_str,
+        keys,
+        expected_issuer?=j_get_str(obj, "expected_issuer"),
+        expected_destination?=j_get_str(obj, "expected_destination"),
+        allow_sha1=j_get_bool(obj, "allow_sha1", false),
+      ) catch {
+        err => return err_json("saml_error", "\{err}", detail=Json(err))
+      }
+      ({ "ok": Json(true), "request": Json(req) } : Json).stringify()
     }
     _ => err_json("unknown_op", "unsupported op '\{op}'")
   }

@@ -33,6 +33,8 @@ pub const STATUS_SUCCESS : String = "urn:oasis:names:tc:SAML:2.0:status:Success"
 
 pub fn build_authn_request(id~ : String, issue_instant_unix~ : Int64, issuer~ : String, destination~ : String, acs_url~ : String, protocol_binding? : String, name_id_format? : String, force_authn? : Bool) -> String
 
+pub fn build_signed_authn_request(id~ : String, issue_instant_unix~ : Int64, issuer~ : String, destination~ : String, acs_url~ : String, signing_key~ : @xmldsig.SigningKey, protocol_binding? : String, name_id_format? : String, force_authn? : Bool, sig_alg? : @xmldsig.SignatureAlgorithm, cert_b64? : String) -> String raise SamlError
+
 pub fn build_signed_saml_response(response_id~ : String, assertion_id~ : String, in_response_to~ : String, issuer~ : String, destination~ : String, audience~ : String, name_id~ : String, issue_instant_unix~ : Int64, not_before_unix~ : Int64, not_on_or_after_unix~ : Int64, signing_key~ : @xmldsig.SigningKey, attributes? : Array[(String, Array[String])], sig_alg? : @xmldsig.SignatureAlgorithm, cert_b64? : String, sign_assertion? : Bool, sign_response? : Bool) -> String raise SamlError
 
 pub fn decode_and_verify_redirect_query(String, trusted_keys? : Array[@xmldsig.VerifyingKey], require_signature? : Bool, allow_sha1? : Bool, max_inflated_bytes? : Int32) -> RedirectPayload raise SamlError
@@ -62,6 +64,8 @@ pub fn render_idp_metadata(String, String, String, String, want_authn_requests_s
 pub fn render_sp_metadata(SpMetadata) -> String
 
 pub fn verify_saml_response(String, ValidationPolicy) -> VerifiedAssertion raise SamlError
+
+pub fn verify_signed_authn_request(String, Array[@xmldsig.VerifyingKey], expected_issuer? : String, expected_destination? : String, allow_sha1? : Bool) -> AuthnRequest raise SamlError
 
 pub fn xml_escape(String) -> String
 

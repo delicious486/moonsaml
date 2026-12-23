@@ -306,3 +306,69 @@ test "saml SP metadata render and parse_sp_metadata roundtrip plus validation er
     _ => fail("expected missing SPSSODescriptor to fail")
   }
 }
+
+///|
+test "saml enveloped signed AuthnRequest build, verify, tamper and policy rejection" {
+  let (sk, vk) = saml_test_keypair()
+  let now = 1798027200L
+  let signed_req = @saml.build_signed_authn_request(
+    id="_req_post_1",
+    issue_instant_unix=now,
+    issuer="https://sp.example.com/metadata",
+    destination="https://idp.example.com/sso/post",
+    acs_url="https://sp.example.com/acs",
+    signing_key=sk,
+    force_authn=true,
+    sig_alg=EcdsaSha256,
+  )
+  let verified = @saml.verify_signed_authn_request(
+    signed_req,
+    [vk],
+    expected_issuer="https://sp.example.com/metadata",
+    expected_destination="https://idp.example.com/sso/post",
+  )
+  assert_eq(verified.id, "_req_post_1")
+  assert_eq(verified.acs_url, Some("https://sp.example.com/acs"))
+  assert_true(verified.force_authn)
+
+  // Tampering ACS URL must fail cryptographic verification
+  let tampered = signed_req.replace(
+    old="https://sp.example.com/acs",
+    new="https://evil.example.com/steal",
+  )
+  try @saml.verify_signed_authn_request(tampered, [vk]) catch {
+    @saml.SamlError::DsigError(..) => ()
+    other => fail("expected DsigError on tampered AuthnRequest, got \{other}")
+  } noraise {
+    _ => fail("expected tampered AuthnRequest to fail")
+  }
+
+  // Unsigned AuthnRequest must be rejected
+  let unsigned = @saml.build_authn_request(
+    id="_req_unsigned",
+    issue_instant_unix=now,
+    issuer="https://sp.example.com/metadata",
+    destination="https://idp.example.com/sso/post",
+    acs_url="https://sp.example.com/acs",
+  )
+  try @saml.verify_signed_authn_request(unsigned, [vk]) catch {
+    @saml.SamlError::DsigError(..) => ()
+    other => fail("expected DsigError on unsigned AuthnRequest, got \{other}")
+  } noraise {
+    _ => fail("expected unsigned AuthnRequest to fail")
+  }
+
+  // Wrong expected_issuer must fail IssuerMismatch
+  try
+    @saml.verify_signed_authn_request(
+      signed_req,
+      [vk],
+      expected_issuer="https://other-sp.example.com",
+    )
+  catch {
+    @saml.SamlError::IssuerMismatch(..) => ()
+    other => fail("expected IssuerMismatch, got \{other}")
+  } noraise {
+    _ => fail("expected issuer mismatch to fail")
+  }
+}

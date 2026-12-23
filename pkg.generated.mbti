@@ -80,6 +80,8 @@ pub fn base64_encode(BytesView) -> String
 
 pub fn build_authn_request(id~ : String, issue_instant_unix~ : Int64, issuer~ : String, destination~ : String, acs_url~ : String, protocol_binding? : String, name_id_format? : String, force_authn? : Bool) -> String
 
+pub fn build_signed_authn_request(id~ : String, issue_instant_unix~ : Int64, issuer~ : String, destination~ : String, acs_url~ : String, signing_key~ : @xmldsig.SigningKey, protocol_binding? : String, name_id_format? : String, force_authn? : Bool, sig_alg? : @xmldsig.SignatureAlgorithm, cert_b64? : String) -> String raise @saml.SamlError
+
 pub fn build_signed_saml_response(response_id~ : String, assertion_id~ : String, in_response_to~ : String, issuer~ : String, destination~ : String, audience~ : String, name_id~ : String, issue_instant_unix~ : Int64, not_before_unix~ : Int64, not_on_or_after_unix~ : Int64, signing_key~ : @xmldsig.SigningKey, attributes? : Array[(String, Array[String])], sig_alg? : @xmldsig.SignatureAlgorithm, cert_b64? : String, sign_assertion? : Bool, sign_response? : Bool) -> String raise @saml.SamlError
 
 pub fn c14n_options_from_uri(String, inclusive_prefixes? : Array[String], excluded_element_ids? : Array[Int32]) -> @c14n.C14nOptions?
@@ -139,6 +141,8 @@ pub fn verify_saml_response(String, @saml.ValidationPolicy) -> @saml.VerifiedAss
 pub fn verify_saml_response_tree(String, Array[@xmldsig.VerifyingKey], allow_sha1? : Bool, require_response_signed? : Bool) -> @security.VerifiedSamlTree raise @security.SecurityError
 
 pub fn verify_signature(@xml.Document, @xml.Element, @xmldsig.VerifyOptions) -> @xmldsig.VerifiedSignature raise @xmldsig.DsigError
+
+pub fn verify_signed_authn_request(String, Array[@xmldsig.VerifyingKey], expected_issuer? : String, expected_destination? : String, allow_sha1? : Bool) -> @saml.AuthnRequest raise @saml.SamlError
 
 pub fn version() -> String
 

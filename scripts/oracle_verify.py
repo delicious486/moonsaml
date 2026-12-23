@@ -378,6 +378,48 @@ def run_saml_and_xsw_oracle(rsa_bundle, ec256_bundle):
     ):
         raise AssertionError(f"SP Metadata parse failed: {sp_mres}")
 
+    # 1c. Enveloped-signed AuthnRequest bidirectional (MoonSAML <-> signxml via SP Metadata)
+    sreq_res = call_moonsaml({
+        "op": "build_signed_authn_request",
+        "id": "_req_signed_post_1",
+        "issue_instant_unix": now,
+        "issuer": "https://sp.example.com/metadata",
+        "destination": "https://idp.example.com/sso/post",
+        "acs_url": "https://sp.example.com/acs",
+        "private_key_pem": rsa_priv_pem,
+        "sig_alg": "rsa-sha256",
+        "cert_b64": rsa_cert_b64,
+    })
+    if not sreq_res.get("ok"):
+        raise AssertionError(f"build_signed_authn_request failed: {sreq_res}")
+    # Verify MoonSAML's signed AuthnRequest with independent signxml
+    sreq_sx = XMLVerifier().verify(
+        sreq_res["xml"].encode("utf-8"),
+        x509_cert=rsa_cert_pem.encode("ascii"),
+        expect_references=1,
+        id_attribute="ID",
+    )
+    if sreq_sx.signed_xml.get("ID") != "_req_signed_post_1":
+        raise AssertionError("signxml returned wrong ID for MoonSAML signed AuthnRequest")
+    # Verify MoonSAML verifies it using sp_metadata_xml
+    vreq_res = call_moonsaml({
+        "op": "verify_authn_request",
+        "xml": sreq_res["xml"],
+        "sp_metadata_xml": sp_meta_xml,
+        "expected_issuer": "https://sp.example.com/metadata",
+        "expected_destination": "https://idp.example.com/sso/post",
+    })
+    if not vreq_res.get("ok") or vreq_res["request"]["id"] != "_req_signed_post_1":
+        raise AssertionError(f"verify_authn_request via SP metadata failed: {vreq_res}")
+    # Negative: tampered signed AuthnRequest must fail
+    vreq_bad = call_moonsaml({
+        "op": "verify_authn_request",
+        "xml": sreq_res["xml"].replace("https://sp.example.com/acs", "https://attacker.example/acs"),
+        "sp_metadata_xml": sp_meta_xml,
+    })
+    if vreq_bad.get("ok"):
+        raise AssertionError("verify_authn_request accepted tampered ACS URL!")
+
     # 2. HTTP-Redirect bidirectional (Python raw DEFLATE + RSA/ECDSA DER <-> MoonSAML)
     req_res = call_moonsaml({
         "op": "build_authn_request",

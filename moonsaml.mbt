@@ -134,7 +134,9 @@ pub using @saml {
   encode_redirect_query,
   decode_and_verify_redirect_query,
   build_authn_request,
+  build_signed_authn_request,
   parse_authn_request,
+  verify_signed_authn_request,
   verify_saml_response,
   build_signed_saml_response,
 }

@@ -80,6 +80,114 @@ pub fn parse_authn_request(xml_str : String) -> AuthnRequest raise SamlError {
 }
 
 ///|
+/// Builds and signs an OASIS SAML 2.0 `<samlp:AuthnRequest>` with an enveloped
+/// W3C XML-DSig 1.1 signature (for HTTP-POST signed AuthnRequests).
+pub fn build_signed_authn_request(
+  id~ : String,
+  issue_instant_unix~ : Int64,
+  issuer~ : String,
+  destination~ : String,
+  acs_url~ : String,
+  signing_key~ : @xmldsig.SigningKey,
+  protocol_binding~ : String = BINDING_HTTP_POST,
+  name_id_format~ : String = NAMEID_EMAIL,
+  force_authn~ : Bool = false,
+  sig_alg~ : @xmldsig.SignatureAlgorithm = RsaSha256,
+  cert_b64~ : String = "",
+) -> String raise SamlError {
+  let raw = build_authn_request(
+    id~,
+    issue_instant_unix~,
+    issuer~,
+    destination~,
+    acs_url~,
+    protocol_binding~,
+    name_id_format~,
+    force_authn~,
+  )
+  @xmldsig.sign_enveloped(raw, id, signing_key, sig_alg~, cert_b64~) catch {
+    err => raise SamlError::DsigError(message="\{err}")
+  }
+}
+
+///|
+/// Cryptographically verifies an enveloped-signed `<samlp:AuthnRequest>` against
+/// `trusted_keys` (e.g., extracted from SP Metadata), enforcing duplicate-ID rejection
+/// and verify-then-reparse isolation from the verified canonical XML bytes.
+pub fn verify_signed_authn_request(
+  xml_str : String,
+  trusted_keys : Array[@xmldsig.VerifyingKey],
+  expected_issuer? : String,
+  expected_destination? : String,
+  allow_sha1~ : Bool = false,
+) -> AuthnRequest raise SamlError {
+  let doc = @xml.parse(xml_str) catch {
+    err => raise SamlError::XmlError(message="\{err}")
+  }
+  let dup_ids = doc.find_duplicate_ids()
+  if dup_ids.length() > 0 {
+    raise SamlError::DsigError(
+      message="duplicate XML ID detected in AuthnRequest: \{dup_ids[0].0}",
+    )
+  }
+  let root = doc.root
+  if root.local_name != "AuthnRequest" || root.namespace_uri != SAMLP_NS {
+    raise SamlError::MissingField(field="samlp:AuthnRequest root")
+  }
+  let root_id = match root.get_attr("ID") {
+    Some(v) if v != "" => v
+    _ => raise SamlError::MissingField(field="AuthnRequest/@ID")
+  }
+  let all_sigs = doc.find_elements_named("Signature", @xmldsig.DSIG_NS)
+  if all_sigs.length() != 1 {
+    raise SamlError::DsigError(
+      message="expected exactly 1 ds:Signature in AuthnRequest, found \{all_sigs.length()}",
+    )
+  }
+  let direct_sigs = root.children_named("Signature", @xmldsig.DSIG_NS)
+  if direct_sigs.length() != 1 {
+    raise SamlError::DsigError(
+      message="ds:Signature must be a direct child of samlp:AuthnRequest",
+    )
+  }
+  let sig_el = direct_sigs[0]
+  let verified = @xmldsig.verify_signature(
+    doc,
+    sig_el,
+    @xmldsig.VerifyOptions::new(trusted_keys, allow_sha1~),
+  ) catch {
+    err => raise SamlError::DsigError(message="\{err}")
+  }
+  if verified.signed_element_id != root.id {
+    raise SamlError::DsigError(
+      message="AuthnRequest signature does not cover the root AuthnRequest element",
+    )
+  }
+  if verified.reference_uri != "" && verified.reference_uri != "#\{root_id}" {
+    raise SamlError::DsigError(
+      message="AuthnRequest signature reference URI '\{verified.reference_uri}' does not match '#\{root_id}'",
+    )
+  }
+  // Verify-then-reparse strictly from cryptographically verified canonical XML bytes
+  let req = parse_authn_request(verified.canonicalized_target)
+  match expected_issuer {
+    Some(exp) if exp != "" && req.issuer != exp =>
+      raise SamlError::IssuerMismatch(expected=exp, got=req.issuer)
+    _ => ()
+  }
+  match expected_destination {
+    Some(exp) if exp != "" => {
+      let got_dest = req.destination.unwrap_or("")
+      if got_dest != exp {
+        raise SamlError::RecipientMismatch(expected=exp, got=got_dest)
+      }
+    }
+    _ => ()
+  }
+  req
+}
+
+///|
 /// Pure Sans-IO validation policy for `verify_saml_response`.
 pub(all) struct ValidationPolicy {
   trusted_keys : Array[@xmldsig.VerifyingKey]
