@@ -79,13 +79,13 @@ pub impl Show for SecurityError with fn output(self, logger) {
 /// cryptographically verified canonical XML bytes so untrusted DOM wrappers
 /// can never leak into identity attributes.
 pub struct VerifiedSamlTree {
-  priv response_el : @xml.Element
-  priv assertion_el : @xml.Element
-  priv response_signed : Bool
-  priv assertion_signed : Bool
-  priv response_sig : @xmldsig.VerifiedSignature?
-  priv assertion_sig : @xmldsig.VerifiedSignature?
-  priv audit : AuditReport
+  response_el : @xml.Element
+  assertion_el : @xml.Element
+  response_signed : Bool
+  assertion_signed : Bool
+  response_sig : @xmldsig.VerifiedSignature?
+  assertion_sig : @xmldsig.VerifiedSignature?
+  audit : AuditReport
 }
 
 ///|

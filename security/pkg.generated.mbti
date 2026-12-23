@@ -67,7 +67,13 @@ pub(all) struct SecurityFinding {
 }
 
 pub struct VerifiedSamlTree {
-  // private fields
+  response_el : @xml.Element
+  assertion_el : @xml.Element
+  response_signed : Bool
+  assertion_signed : Bool
+  response_sig : @xmldsig.VerifiedSignature?
+  assertion_sig : @xmldsig.VerifiedSignature?
+  audit : AuditReport
 }
 pub fn VerifiedSamlTree::assertion_element(Self) -> @xml.Element
 pub fn VerifiedSamlTree::assertion_signature(Self) -> @xmldsig.VerifiedSignature?
