@@ -80,7 +80,15 @@ pub fn base64_encode(BytesView) -> String
 
 pub fn build_authn_request(id~ : String, issue_instant_unix~ : Int64, issuer~ : String, destination~ : String, acs_url~ : String, protocol_binding? : String, name_id_format? : String, force_authn? : Bool) -> String
 
+pub fn build_logout_request(id~ : String, issue_instant_unix~ : Int64, issuer~ : String, destination~ : String, name_id~ : String, name_id_format? : String, session_indexes? : Array[String], not_on_or_after_unix? : Int64, reason? : String) -> String
+
+pub fn build_logout_response(id~ : String, issue_instant_unix~ : Int64, in_response_to~ : String, issuer~ : String, destination~ : String, status_code? : String) -> String
+
 pub fn build_signed_authn_request(id~ : String, issue_instant_unix~ : Int64, issuer~ : String, destination~ : String, acs_url~ : String, signing_key~ : @xmldsig.SigningKey, protocol_binding? : String, name_id_format? : String, force_authn? : Bool, sig_alg? : @xmldsig.SignatureAlgorithm, cert_b64? : String) -> String raise @saml.SamlError
+
+pub fn build_signed_logout_request(id~ : String, issue_instant_unix~ : Int64, issuer~ : String, destination~ : String, name_id~ : String, signing_key~ : @xmldsig.SigningKey, name_id_format? : String, session_indexes? : Array[String], not_on_or_after_unix? : Int64, reason? : String, sig_alg? : @xmldsig.SignatureAlgorithm, cert_b64? : String) -> String raise @saml.SamlError
+
+pub fn build_signed_logout_response(id~ : String, issue_instant_unix~ : Int64, in_response_to~ : String, issuer~ : String, destination~ : String, signing_key~ : @xmldsig.SigningKey, status_code? : String, sig_alg? : @xmldsig.SignatureAlgorithm, cert_b64? : String) -> String raise @saml.SamlError
 
 pub fn build_signed_saml_response(response_id~ : String, assertion_id~ : String, in_response_to~ : String, issuer~ : String, destination~ : String, audience~ : String, name_id~ : String, issue_instant_unix~ : Int64, not_before_unix~ : Int64, not_on_or_after_unix~ : Int64, signing_key~ : @xmldsig.SigningKey, attributes? : Array[(String, Array[String])], sig_alg? : @xmldsig.SignatureAlgorithm, cert_b64? : String, sign_assertion? : Bool, sign_response? : Bool) -> String raise @saml.SamlError
 
@@ -107,6 +115,10 @@ pub fn format_saml_timestamp(Int64) -> String
 pub fn parse_authn_request(String) -> @saml.AuthnRequest raise @saml.SamlError
 
 pub fn parse_idp_metadata(String) -> @saml.IdpMetadata raise @saml.SamlError
+
+pub fn parse_logout_request(String) -> @saml.LogoutRequest raise @saml.SamlError
+
+pub fn parse_logout_response(String) -> @saml.LogoutResponse raise @saml.SamlError
 
 pub fn parse_prefix_list(String) -> Array[String]
 
@@ -135,6 +147,10 @@ pub fn render_idp_metadata(String, String, String, String, want_authn_requests_s
 pub fn render_sp_metadata(@saml.SpMetadata) -> String
 
 pub fn sign_enveloped(String, String, @xmldsig.SigningKey, sig_alg? : @xmldsig.SignatureAlgorithm, digest_alg? : @xmldsig.DigestAlgorithm, cert_b64? : String, inclusive_prefixes? : Array[String]) -> String raise @xmldsig.DsigError
+
+pub fn verify_logout_request(String, Array[@xmldsig.VerifyingKey], expected_issuer? : String, expected_destination? : String, now_unix? : Int64, clock_skew_secs? : Int64, allow_sha1? : Bool) -> @saml.LogoutRequest raise @saml.SamlError
+
+pub fn verify_logout_response(String, Array[@xmldsig.VerifyingKey], expected_issuer? : String, expected_destination? : String, expected_in_response_to? : String, require_success? : Bool, allow_sha1? : Bool) -> @saml.LogoutResponse raise @saml.SamlError
 
 pub fn verify_saml_response(String, @saml.ValidationPolicy) -> @saml.VerifiedAssertion raise @saml.SamlError
 
@@ -174,6 +190,10 @@ pub using @xml {type Element}
 pub using @security {type FindingKind}
 
 pub using @saml {type IdpMetadata}
+
+pub using @saml {type LogoutRequest}
+
+pub using @saml {type LogoutResponse}
 
 pub using @xml {type MiscNode}
 

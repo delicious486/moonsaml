@@ -489,6 +489,118 @@ pub fn eval_json_command(payload : String) -> String {
       }
       ({ "ok": Json(true), "request": Json(req) } : Json).stringify()
     }
+    "build_signed_logout_request" => {
+      let priv_pem = match j_get_str(obj, "private_key_pem") {
+        Some(v) => v
+        None => return err_json("missing_field", "missing 'private_key_pem'")
+      }
+      let sig_alg_str = j_get_str(obj, "sig_alg").unwrap_or("rsa-sha256")
+      let sig_alg = match parse_sig_alg_name(sig_alg_str) {
+        Some(a) => a
+        None =>
+          return err_json("unsupported_alg", "unknown sig_alg '\{sig_alg_str}'")
+      }
+      let sk = @xmldsig.parse_signing_key_pem(priv_pem) catch {
+        err => return err_json("key_error", "\{err}", detail=Json(err))
+      }
+      let noa_opt : Int64? = match obj.get("not_on_or_after_unix") {
+        Some(Number(n, ..)) => Some(n.to_int64())
+        _ => None
+      }
+      let xml_out = @saml.build_signed_logout_request(
+        id=j_get_str(obj, "id").unwrap_or("_slo_req_1"),
+        issue_instant_unix=j_get_int64(obj, "issue_instant_unix", 1798027200L),
+        issuer=j_get_str(obj, "issuer").unwrap_or("https://sp.example.com"),
+        destination=j_get_str(obj, "destination").unwrap_or(
+          "https://idp.example.com/slo",
+        ),
+        name_id=j_get_str(obj, "name_id").unwrap_or("alice@example.com"),
+        signing_key=sk,
+        session_indexes=j_get_str_array(obj, "session_indexes"),
+        not_on_or_after_unix?=noa_opt,
+        reason?=j_get_str(obj, "reason"),
+        sig_alg~,
+        cert_b64=j_get_str(obj, "cert_b64").unwrap_or(""),
+      ) catch {
+        err => return err_json("saml_error", "\{err}", detail=Json(err))
+      }
+      ({ "ok": Json(true), "xml": Json(xml_out) } : Json).stringify()
+    }
+    "verify_logout_request" => {
+      let xml_str = match j_get_str(obj, "xml") {
+        Some(v) => v
+        None => return err_json("missing_field", "missing 'xml'")
+      }
+      let keys = extract_trusted_keys_from_json(obj) catch {
+        err => return err_json("key_error", "\{err}", detail=Json(err))
+      }
+      let req = @saml.verify_logout_request(
+        xml_str,
+        keys,
+        expected_issuer?=j_get_str(obj, "expected_issuer"),
+        expected_destination?=j_get_str(obj, "expected_destination"),
+        now_unix=j_get_int64(obj, "now_unix", 0L),
+        clock_skew_secs=j_get_int64(obj, "clock_skew_secs", 60L),
+        allow_sha1=j_get_bool(obj, "allow_sha1", false),
+      ) catch {
+        err => return err_json("saml_error", "\{err}", detail=Json(err))
+      }
+      ({ "ok": Json(true), "logout_request": Json(req) } : Json).stringify()
+    }
+    "build_signed_logout_response" => {
+      let priv_pem = match j_get_str(obj, "private_key_pem") {
+        Some(v) => v
+        None => return err_json("missing_field", "missing 'private_key_pem'")
+      }
+      let sig_alg_str = j_get_str(obj, "sig_alg").unwrap_or("rsa-sha256")
+      let sig_alg = match parse_sig_alg_name(sig_alg_str) {
+        Some(a) => a
+        None =>
+          return err_json("unsupported_alg", "unknown sig_alg '\{sig_alg_str}'")
+      }
+      let sk = @xmldsig.parse_signing_key_pem(priv_pem) catch {
+        err => return err_json("key_error", "\{err}", detail=Json(err))
+      }
+      let xml_out = @saml.build_signed_logout_response(
+        id=j_get_str(obj, "id").unwrap_or("_slo_resp_1"),
+        issue_instant_unix=j_get_int64(obj, "issue_instant_unix", 1798027200L),
+        in_response_to=j_get_str(obj, "in_response_to").unwrap_or("_slo_req_1"),
+        issuer=j_get_str(obj, "issuer").unwrap_or("https://idp.example.com"),
+        destination=j_get_str(obj, "destination").unwrap_or(
+          "https://sp.example.com/slo",
+        ),
+        signing_key=sk,
+        status_code=j_get_str(obj, "status_code").unwrap_or(
+          @saml.STATUS_SUCCESS,
+        ),
+        sig_alg~,
+        cert_b64=j_get_str(obj, "cert_b64").unwrap_or(""),
+      ) catch {
+        err => return err_json("saml_error", "\{err}", detail=Json(err))
+      }
+      ({ "ok": Json(true), "xml": Json(xml_out) } : Json).stringify()
+    }
+    "verify_logout_response" => {
+      let xml_str = match j_get_str(obj, "xml") {
+        Some(v) => v
+        None => return err_json("missing_field", "missing 'xml'")
+      }
+      let keys = extract_trusted_keys_from_json(obj) catch {
+        err => return err_json("key_error", "\{err}", detail=Json(err))
+      }
+      let resp = @saml.verify_logout_response(
+        xml_str,
+        keys,
+        expected_issuer?=j_get_str(obj, "expected_issuer"),
+        expected_destination?=j_get_str(obj, "expected_destination"),
+        expected_in_response_to?=j_get_str(obj, "expected_in_response_to"),
+        require_success=j_get_bool(obj, "require_success", true),
+        allow_sha1=j_get_bool(obj, "allow_sha1", false),
+      ) catch {
+        err => return err_json("saml_error", "\{err}", detail=Json(err))
+      }
+      ({ "ok": Json(true), "logout_response": Json(resp) } : Json).stringify()
+    }
     _ => err_json("unknown_op", "unsupported op '\{op}'")
   }
 }

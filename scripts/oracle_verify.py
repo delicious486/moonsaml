@@ -420,6 +420,69 @@ def run_saml_and_xsw_oracle(rsa_bundle, ec256_bundle):
     if vreq_bad.get("ok"):
         raise AssertionError("verify_authn_request accepted tampered ACS URL!")
 
+    # 1d. SAML 2.0 Single Logout (SLO) bidirectional (MoonSAML <-> signxml)
+    slo_req_res = call_moonsaml({
+        "op": "build_signed_logout_request",
+        "id": "_slo_oracle_req_1",
+        "issue_instant_unix": now,
+        "issuer": "https://sp.example.com/metadata",
+        "destination": "https://idp.example.com/slo",
+        "name_id": "alice@corp.example",
+        "session_indexes": ["_sess_oracle_1"],
+        "not_on_or_after_unix": now + 300,
+        "private_key_pem": rsa_priv_pem,
+        "sig_alg": "rsa-sha256",
+        "cert_b64": rsa_cert_b64,
+    })
+    if not slo_req_res.get("ok"):
+        raise AssertionError(f"build_signed_logout_request failed: {slo_req_res}")
+    XMLVerifier().verify(
+        slo_req_res["xml"].encode("utf-8"),
+        x509_cert=rsa_cert_pem.encode("ascii"),
+        expect_references=1,
+        id_attribute="ID",
+    )
+    vslo_req = call_moonsaml({
+        "op": "verify_logout_request",
+        "xml": slo_req_res["xml"],
+        "sp_metadata_xml": sp_meta_xml,
+        "expected_issuer": "https://sp.example.com/metadata",
+        "expected_destination": "https://idp.example.com/slo",
+        "now_unix": now,
+    })
+    if not vslo_req.get("ok") or vslo_req["logout_request"]["name_id"] != "alice@corp.example":
+        raise AssertionError(f"verify_logout_request failed: {vslo_req}")
+
+    slo_resp_res = call_moonsaml({
+        "op": "build_signed_logout_response",
+        "id": "_slo_oracle_resp_1",
+        "issue_instant_unix": now,
+        "in_response_to": "_slo_oracle_req_1",
+        "issuer": "https://idp.example.com",
+        "destination": "https://sp.example.com/slo",
+        "private_key_pem": rsa_priv_pem,
+        "sig_alg": "rsa-sha256",
+        "cert_b64": rsa_cert_b64,
+    })
+    if not slo_resp_res.get("ok"):
+        raise AssertionError(f"build_signed_logout_response failed: {slo_resp_res}")
+    XMLVerifier().verify(
+        slo_resp_res["xml"].encode("utf-8"),
+        x509_cert=rsa_cert_pem.encode("ascii"),
+        expect_references=1,
+        id_attribute="ID",
+    )
+    vslo_resp = call_moonsaml({
+        "op": "verify_logout_response",
+        "xml": slo_resp_res["xml"],
+        "idp_metadata_xml": idp_meta_xml,
+        "expected_issuer": "https://idp.example.com",
+        "expected_destination": "https://sp.example.com/slo",
+        "expected_in_response_to": "_slo_oracle_req_1",
+    })
+    if not vslo_resp.get("ok") or vslo_resp["logout_response"]["id"] != "_slo_oracle_resp_1":
+        raise AssertionError(f"verify_logout_response failed: {vslo_resp}")
+
     # 2. HTTP-Redirect bidirectional (Python raw DEFLATE + RSA/ECDSA DER <-> MoonSAML)
     req_res = call_moonsaml({
         "op": "build_authn_request",

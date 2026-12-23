@@ -33,7 +33,15 @@ pub const STATUS_SUCCESS : String = "urn:oasis:names:tc:SAML:2.0:status:Success"
 
 pub fn build_authn_request(id~ : String, issue_instant_unix~ : Int64, issuer~ : String, destination~ : String, acs_url~ : String, protocol_binding? : String, name_id_format? : String, force_authn? : Bool) -> String
 
+pub fn build_logout_request(id~ : String, issue_instant_unix~ : Int64, issuer~ : String, destination~ : String, name_id~ : String, name_id_format? : String, session_indexes? : Array[String], not_on_or_after_unix? : Int64, reason? : String) -> String
+
+pub fn build_logout_response(id~ : String, issue_instant_unix~ : Int64, in_response_to~ : String, issuer~ : String, destination~ : String, status_code? : String) -> String
+
 pub fn build_signed_authn_request(id~ : String, issue_instant_unix~ : Int64, issuer~ : String, destination~ : String, acs_url~ : String, signing_key~ : @xmldsig.SigningKey, protocol_binding? : String, name_id_format? : String, force_authn? : Bool, sig_alg? : @xmldsig.SignatureAlgorithm, cert_b64? : String) -> String raise SamlError
+
+pub fn build_signed_logout_request(id~ : String, issue_instant_unix~ : Int64, issuer~ : String, destination~ : String, name_id~ : String, signing_key~ : @xmldsig.SigningKey, name_id_format? : String, session_indexes? : Array[String], not_on_or_after_unix? : Int64, reason? : String, sig_alg? : @xmldsig.SignatureAlgorithm, cert_b64? : String) -> String raise SamlError
+
+pub fn build_signed_logout_response(id~ : String, issue_instant_unix~ : Int64, in_response_to~ : String, issuer~ : String, destination~ : String, signing_key~ : @xmldsig.SigningKey, status_code? : String, sig_alg? : @xmldsig.SignatureAlgorithm, cert_b64? : String) -> String raise SamlError
 
 pub fn build_signed_saml_response(response_id~ : String, assertion_id~ : String, in_response_to~ : String, issuer~ : String, destination~ : String, audience~ : String, name_id~ : String, issue_instant_unix~ : Int64, not_before_unix~ : Int64, not_on_or_after_unix~ : Int64, signing_key~ : @xmldsig.SigningKey, attributes? : Array[(String, Array[String])], sig_alg? : @xmldsig.SignatureAlgorithm, cert_b64? : String, sign_assertion? : Bool, sign_response? : Bool) -> String raise SamlError
 
@@ -51,6 +59,10 @@ pub fn parse_authn_request(String) -> AuthnRequest raise SamlError
 
 pub fn parse_idp_metadata(String) -> IdpMetadata raise SamlError
 
+pub fn parse_logout_request(String) -> LogoutRequest raise SamlError
+
+pub fn parse_logout_response(String) -> LogoutResponse raise SamlError
+
 pub fn parse_saml_timestamp(String) -> Int64 raise SamlError
 
 pub fn parse_sp_metadata(String) -> SpMetadata raise SamlError
@@ -62,6 +74,10 @@ pub fn percent_encode(String) -> String
 pub fn render_idp_metadata(String, String, String, String, want_authn_requests_signed? : Bool) -> String
 
 pub fn render_sp_metadata(SpMetadata) -> String
+
+pub fn verify_logout_request(String, Array[@xmldsig.VerifyingKey], expected_issuer? : String, expected_destination? : String, now_unix? : Int64, clock_skew_secs? : Int64, allow_sha1? : Bool) -> LogoutRequest raise SamlError
+
+pub fn verify_logout_response(String, Array[@xmldsig.VerifyingKey], expected_issuer? : String, expected_destination? : String, expected_in_response_to? : String, require_success? : Bool, allow_sha1? : Bool) -> LogoutResponse raise SamlError
 
 pub fn verify_saml_response(String, ValidationPolicy) -> VerifiedAssertion raise SamlError
 
@@ -121,6 +137,31 @@ pub(all) struct IdpMetadata {
 }
 pub fn IdpMetadata::sso_location(Self, String) -> String?
 pub fn IdpMetadata::verifying_keys(Self) -> Array[@xmldsig.VerifyingKey]
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct LogoutRequest {
+  id : String
+  version : String
+  issue_instant_unix : Int64
+  issuer : String
+  destination : String?
+  name_id : String
+  name_id_format : String?
+  session_indexes : Array[String]
+  not_on_or_after_unix : Int64?
+  reason : String?
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct LogoutResponse {
+  id : String
+  version : String
+  issue_instant_unix : Int64
+  issuer : String
+  destination : String?
+  in_response_to : String?
+  status_code : String
+}
 
 #derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct RedirectPayload {

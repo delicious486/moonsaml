@@ -372,3 +372,103 @@ test "saml enveloped signed AuthnRequest build, verify, tamper and policy reject
     _ => fail("expected issuer mismatch to fail")
   }
 }
+
+///|
+test "saml Single Logout (SLO) signed LogoutRequest and LogoutResponse end-to-end and security checks" {
+  let (sk, vk) = saml_test_keypair()
+  let now = 1798027200L
+
+  // 1. Signed LogoutRequest roundtrip + multi SessionIndex
+  let slo_req = @saml.build_signed_logout_request(
+    id="_slo_req_1",
+    issue_instant_unix=now,
+    issuer="https://sp.example.com/metadata",
+    destination="https://idp.example.com/slo",
+    name_id="alice@corp.example",
+    signing_key=sk,
+    session_indexes=["_sess_1", "_sess_2"],
+    not_on_or_after_unix=now + 300L,
+    reason="urn:oasis:names:tc:SAML:2.0:logout:user",
+    sig_alg=EcdsaSha256,
+  )
+  let verified_req = @saml.verify_logout_request(
+    slo_req,
+    [vk],
+    expected_issuer="https://sp.example.com/metadata",
+    expected_destination="https://idp.example.com/slo",
+    now_unix=now,
+  )
+  assert_eq(verified_req.id, "_slo_req_1")
+  assert_eq(verified_req.name_id, "alice@corp.example")
+  assert_eq(verified_req.session_indexes, ["_sess_1", "_sess_2"])
+
+  // Expired LogoutRequest rejected
+  try
+    @saml.verify_logout_request(
+      slo_req,
+      [vk],
+      now_unix=now + 400L,
+      clock_skew_secs=60L,
+    )
+  catch {
+    @saml.SamlError::AssertionExpired(..) => ()
+    other =>
+      fail("expected AssertionExpired on expired SLO request, got \{other}")
+  } noraise {
+    _ => fail("expected expired SLO request to fail")
+  }
+
+  // Comment injection inside signed LogoutRequest NameID must be blocked
+  let raw_cmt = "<samlp:LogoutRequest xmlns:samlp=\"urn:oasis:names:tc:SAML:2.0:protocol\" xmlns:saml=\"urn:oasis:names:tc:SAML:2.0:assertion\" ID=\"_slo_cmt\" Version=\"2.0\" IssueInstant=\"2026-12-23T12:00:00Z\"><saml:Issuer>https://sp.example.com/metadata</saml:Issuer><saml:NameID>admin@corp.example<!--.evil.com--></saml:NameID></samlp:LogoutRequest>"
+  let signed_cmt = @xmldsig.sign_enveloped(
+    raw_cmt,
+    "_slo_cmt",
+    sk,
+    sig_alg=EcdsaSha256,
+  )
+  try @saml.verify_logout_request(signed_cmt, [vk]) catch {
+    @saml.SamlError::XmlError(..) => ()
+    other => fail("expected XmlError on SLO comment injection, got \{other}")
+  } noraise {
+    _ => fail("expected SLO comment injection to fail")
+  }
+
+  // 2. Signed LogoutResponse roundtrip + InResponseTo + non-Success rejection
+  let slo_resp = @saml.build_signed_logout_response(
+    id="_slo_resp_1",
+    issue_instant_unix=now,
+    in_response_to="_slo_req_1",
+    issuer="https://idp.example.com",
+    destination="https://sp.example.com/slo",
+    signing_key=sk,
+    sig_alg=EcdsaSha256,
+  )
+  let verified_resp = @saml.verify_logout_response(
+    slo_resp,
+    [vk],
+    expected_issuer="https://idp.example.com",
+    expected_destination="https://sp.example.com/slo",
+    expected_in_response_to="_slo_req_1",
+  )
+  assert_eq(verified_resp.id, "_slo_resp_1")
+  assert_eq(verified_resp.status_code, @saml.STATUS_SUCCESS)
+
+  // Non-Success LogoutResponse rejected when require_success=true
+  let fail_resp = @saml.build_signed_logout_response(
+    id="_slo_resp_fail",
+    issue_instant_unix=now,
+    in_response_to="_slo_req_1",
+    issuer="https://idp.example.com",
+    destination="https://sp.example.com/slo",
+    signing_key=sk,
+    status_code="urn:oasis:names:tc:SAML:2.0:status:PartialLogout",
+    sig_alg=EcdsaSha256,
+  )
+  try @saml.verify_logout_response(fail_resp, [vk]) catch {
+    @saml.SamlError::StatusNotSuccess(status_code~) =>
+      assert_eq(status_code, "urn:oasis:names:tc:SAML:2.0:status:PartialLogout")
+    other => fail("expected StatusNotSuccess, got \{other}")
+  } noraise {
+    _ => fail("expected PartialLogout to be rejected when require_success=true")
+  }
+}
