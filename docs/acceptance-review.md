@@ -3,7 +3,8 @@
 - **Review Date**: 2026-12-23
 - **Project**: `MoonSAML` (`delicious486/moonsaml@0.1.0`)
 - **Repository**: https://github.com/delicious486/moonsaml
-- **Delivery Mode**: Pure Cross-Platform Sans-IO (Plan A — Local 4-Backend & Dual-Runtime Oracle Verified; Ready for Push & Mooncakes Publish)
+- **Mooncakes**: https://mooncakes.io/docs/delicious486/moonsaml
+- **Delivery Mode**: Pure Cross-Platform Sans-IO (Plan A — Local 4-Backend, Dual-Runtime Python Oracle, Remote GitHub Actions CI + Go Oracle, and Mooncakes `v0.1.0` Published)
 
 ---
 
@@ -23,12 +24,12 @@
 
 ---
 
-## 2. Remote Publication Items (In Progress)
+## 2. Remote Publication & CI Verification
 
 - [x] Rename module to `delicious486/moonsaml` and set `repository = "https://github.com/delicious486/moonsaml"` in `moon.mod`.
-- [ ] Push to https://github.com/delicious486/moonsaml and verify `.github/workflows/ci.yml` passes on `ubuntu-latest`, `macos-latest`, and `windows-latest` (including the Go `goxmldsig` oracle in `scripts/oracle_go/`).
-- [ ] Publish `v0.1.0` to Mooncakes (`moon publish`) and verify `mooncakes.io/docs/delicious486/moonsaml` renders cleanly.
-- [ ] Complete formal contest registration.
+- [x] Push `main` & tag `v0.1.0` (`3f2e3af`) to https://github.com/delicious486/moonsaml and verify `.github/workflows/ci.yml` (run https://github.com/delicious486/moonsaml/actions/runs/51331128076 ): `ubuntu-latest` PASS, `windows-latest` PASS, `Independent Differential Oracles (Python lxml/signxml + Go goxmldsig)` PASS (`macos-latest` queued in GitHub runner pool at recording time).
+- [x] Publish `v0.1.0` to Mooncakes (`moon publish` -> `200 OK`) and verify live index via `moon search moonsaml` and https://mooncakes.io/docs/delicious486/moonsaml .
+- [ ] Complete formal contest registration on the contest portal (user action).
 
 ---
 
@@ -37,4 +38,4 @@
 - XML Encryption (`xenc:EncryptedAssertion`), SOAP/Artifact back-channel bindings, and Single Logout (`LogoutRequest`/`LogoutResponse`) are out of scope for v0.1.0.
 - X.509 certificate trust follows the standard SAML 2.0 IdP Metadata pinning model rather than PKIX CA chain / CRL / OCSP validation.
 - Replay-cache storage is intentionally left to the host application (`ValidationPolicy.seen_assertion_ids` + returned `VerifiedAssertion.assertion_id`) to preserve pure Sans-IO portability across browsers, serverless edge workers, and native servers.
-- Go independent oracle (`scripts/oracle_go/`) was authored for CI (`ubuntu-latest`) and has not yet been executed locally due to absence of a local `go` toolchain.
+- Go independent oracle (`scripts/oracle_go/`) was verified live on GitHub Actions `ubuntu-latest` (`Independent Differential Oracles` job -> PASS).

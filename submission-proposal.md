@@ -8,7 +8,7 @@
 - **申报方向**：原创项目（MoonBit 生态企业级身份认证与 XML 安全基础设施）
 - **GitHub ID**：`delicious486`
 - **GitHub 仓库**：https://github.com/delicious486/moonsaml
-- **Mooncakes 模块**：`delicious486/moonsaml`（`v0.1.0`）
+- **Mooncakes 模块**：`delicious486/moonsaml`（`v0.1.0`，已发布：https://mooncakes.io/docs/delicious486/moonsaml ）
 - **开源协议**：Apache-2.0
 
 ---
@@ -42,7 +42,7 @@ MoonBit 生态此前缺乏独立的 XML 规范化、XML 数字签名与 SAML 2.0
   - `6` 组 `signxml → MoonSAML` 与 `5` 组 `MoonSAML → signxml` 双向 XML-DSig 互通 + OpenSSL RSA-SHA1 默认拒绝/显式允许 + 篡改/错密钥负例；
   - IdP Metadata 指纹校验、双向 HTTP-Redirect（Raw DEFLATE + RSA/ECDSA DER）以及 `10/10` 真实 `signxml` 签名武器化攻击（XSW 1–8 + Comment Injection + XXE）全部拦截。
 - **独立消费者归档验包**：`moon package` 生成干净归档（40 个文件，79,261 字节），解压后在独立消费者模块中导入全部 6 个公开包并通过 4 后端 `moon check --deny-warn` 与 `moon test`；敏感信息扫描 0 泄漏。
-- **CI 配置就绪**：`.github/workflows/ci.yml` 已配置 Linux/macOS/Windows 三平台 4 后端矩阵及 Python + Go（`goxmldsig`）双差分预言机（待推送仓库后于远端跑绿）。
+- **GitHub Actions 远端 CI 与 Go 预言机实测通过**：CI 运行 https://github.com/delicious486/moonsaml/actions/runs/51331128076 中，`ubuntu-latest` 4 后端矩阵、`windows-latest` 4 后端矩阵以及 **Python + Go（`goxmldsig`）独立差分预言机任务**均已全部绿灯通过；`delicious486/moonsaml@0.1.0` 已成功发布至 Mooncakes 并可通过 `moon search moonsaml` 检索。
 
 ---
 

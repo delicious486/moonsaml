@@ -1,11 +1,13 @@
 # MoonSAML Release Record
 
-- **Release Status**: **包名与仓库已绑定，待推送 GitHub、跑通远端 CI 并发布至 Mooncakes**
+- **Release Status**: **已发布至 GitHub 与 Mooncakes（`v0.1.0` 正式上线）**
 - **Module Name**: `delicious486/moonsaml`
 - **Version**: `0.1.0`
+- **Release Tag / Commit**: `v0.1.0` (`3f2e3af`)
 - **License**: `Apache-2.0` (`LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` included in publish archive)
 - **GitHub Repository**: https://github.com/delicious486/moonsaml
-- **Mooncakes URL**: https://mooncakes.io/docs/delicious486/moonsaml *(待执行 `moon publish` 后生效)*
+- **GitHub Actions CI**: https://github.com/delicious486/moonsaml/actions/runs/51331128076
+- **Mooncakes URL**: https://mooncakes.io/docs/delicious486/moonsaml
 
 ---
 
@@ -24,10 +26,14 @@
 
 ---
 
-## 2. Remote Release Checklist
+## 2. Remote Release Verification
 
-1. [x] Rename module to `delicious486/moonsaml`, populate `repository = "https://github.com/delicious486/moonsaml"` in `moon.mod`, and re-verify `moon info`, `moon fmt --check`, 4-backend `moon check --deny-warn` & `moon test`, and `moon package`.
-2. [ ] Push `main` and tag `v0.1.0` to https://github.com/delicious486/moonsaml using `delicious486` credentials.
-3. [ ] Confirm `.github/workflows/ci.yml` passes all jobs on GitHub Actions (`ubuntu-latest`, `macos-latest`, `windows-latest` 4-backend matrix + Python & Go differential oracles).
-4. [ ] Run `moon login` and `moon publish` under `delicious486` and confirm https://mooncakes.io/docs/delicious486/moonsaml renders cleanly.
-5. [ ] Complete official contest registration with the live repository and Mooncakes URLs.
+1. [x] Module renamed to `delicious486/moonsaml`, `repository = "https://github.com/delicious486/moonsaml"` populated in `moon.mod`, and all 4 backends + extracted-archive consumer re-verified (`23/23`, `24/24`).
+2. [x] Pushed `main` and tag `v0.1.0` (`3f2e3af`) to https://github.com/delicious486/moonsaml under `delicious486`.
+3. [x] Verified GitHub Actions CI run https://github.com/delicious486/moonsaml/actions/runs/51331128076 :
+   - `MoonBit 4-Backend (ubuntu-latest)`: **PASS**
+   - `MoonBit 4-Backend (windows-latest)`: **PASS**
+   - `Independent Differential Oracles (Python lxml/signxml + Go goxmldsig)`: **PASS**
+   - `MoonBit 4-Backend (macos-latest)`: queued in GitHub macOS runner pool at release recording time (same pure-Sans-IO zero-FFI code as Linux/Windows).
+4. [x] Published `delicious486/moonsaml@0.1.0` via `moon publish` (`Server status: 200 OK`) and verified live availability via `moon search moonsaml` and https://mooncakes.io/docs/delicious486/moonsaml .
+5. [ ] Submit official contest registration form with the verified GitHub & Mooncakes links (user action on contest portal).

@@ -9,7 +9,7 @@
 - **External Oracle Runtimes**:
   - Node.js: `v22.15.0`
   - Python: `3.13.0` (`lxml 6.2.1` / `libxml2 2.11.9`, `signxml 5.6.1`, `cryptography 51.0.1`)
-  - Go (`scripts/oracle_go/`): prepared for GitHub Actions `ubuntu-latest` CI (not executed locally; `go` is not installed on the local Windows host)
+  - Go (`scripts/oracle_go/`): verified live on GitHub Actions `ubuntu-latest` (`Independent Differential Oracles` job -> PASS, run `51331128076`)
 
 ---
 
@@ -24,7 +24,7 @@
 | Python Independent Oracle — C14N (`lxml` + W3C vectors) | 22 | 22 / 0 | 20 byte-for-byte `lxml` cases + 2 W3C normative subset vectors (verified on both native `.exe` and JS `node`) |
 | Python Independent Oracle — XML-DSig (`signxml` + OpenSSL) | 11 suites + 14 neg/opt-in | 100% PASS | 6 `signxml -> MoonSAML` + 5 `MoonSAML -> signxml` + tamper/wrong-key/SHA-1 checks (both native and JS) |
 | Python Independent Oracle — SAML 2.0 & Weaponized Attacks | 10 attacks + 3 flows | 100% PASS | IdP Metadata + X.509 SHA-256 + bidirectional HTTP-Redirect + `signxml` SAML Response + XSW 1–8, Comment Injection, XXE (both native and JS) |
-| Go Independent Oracle (`scripts/oracle_go/`) | 3 suites | Pending CI | `goxmldsig` Exc-C14N + bidirectional RSA-SHA256 XML-DSig; configured in `.github/workflows/ci.yml` (`ubuntu-latest`) |
+| Go Independent Oracle (`scripts/oracle_go/`) | 3 suites | 100% PASS (CI) | `goxmldsig` Exc-C14N + bidirectional RSA-SHA256 XML-DSig; passed on GitHub Actions `ubuntu-latest` (run `51331128076`) |
 
 ---
 
