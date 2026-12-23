@@ -1,0 +1,14 @@
+// OASIS SAML 2.0 Core, Bindings (HTTP-Redirect / HTTP-POST), and Metadata
+import {
+  "moonbitlang/core/encoding/utf8",
+  "gaato/deflate",
+  "delicious486/moonsaml/security",
+  "delicious486/moonsaml/xml",
+  "delicious486/moonsaml/xmldsig",
+}
+
+import {
+  "moonbitstack/mooncrypt/sign/ecdsa",
+} for "test"
+
+supported_targets = "js + native + wasm + wasm-gc"

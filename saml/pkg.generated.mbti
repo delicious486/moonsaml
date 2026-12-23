@@ -1,0 +1,180 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "delicious486/moonsaml/saml"
+
+import {
+  "delicious486/moonsaml/security",
+  "delicious486/moonsaml/xmldsig",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const AUTHN_CTX_PASSWORD_PROTECTED : String = "urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport"
+
+pub const BINDING_HTTP_POST : String = "urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST"
+
+pub const BINDING_HTTP_REDIRECT : String = "urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect"
+
+pub const MD_NS : String = "urn:oasis:names:tc:SAML:2.0:metadata"
+
+pub const NAMEID_EMAIL : String = "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress"
+
+pub const NAMEID_PERSISTENT : String = "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent"
+
+pub const NAMEID_TRANSIENT : String = "urn:oasis:names:tc:SAML:2.0:nameid-format:transient"
+
+pub const NAMEID_UNSPECIFIED : String = "urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified"
+
+pub const SAMLP_NS : String = "urn:oasis:names:tc:SAML:2.0:protocol"
+
+pub const SAML_NS : String = "urn:oasis:names:tc:SAML:2.0:assertion"
+
+pub const STATUS_SUCCESS : String = "urn:oasis:names:tc:SAML:2.0:status:Success"
+
+pub fn build_authn_request(id~ : String, issue_instant_unix~ : Int64, issuer~ : String, destination~ : String, acs_url~ : String, protocol_binding? : String, name_id_format? : String, force_authn? : Bool) -> String
+
+pub fn build_signed_saml_response(response_id~ : String, assertion_id~ : String, in_response_to~ : String, issuer~ : String, destination~ : String, audience~ : String, name_id~ : String, issue_instant_unix~ : Int64, not_before_unix~ : Int64, not_on_or_after_unix~ : Int64, signing_key~ : @xmldsig.SigningKey, attributes? : Array[(String, Array[String])], sig_alg? : @xmldsig.SignatureAlgorithm, cert_b64? : String, sign_assertion? : Bool, sign_response? : Bool) -> String raise SamlError
+
+pub fn decode_and_verify_redirect_query(String, trusted_keys? : Array[@xmldsig.VerifyingKey], require_signature? : Bool, allow_sha1? : Bool, max_inflated_bytes? : Int32) -> RedirectPayload raise SamlError
+
+pub fn decode_post_payload(String) -> String raise SamlError
+
+pub fn encode_post_payload(String) -> String
+
+pub fn encode_redirect_query(String, param_name? : String, relay_state? : String, signing_key? : @xmldsig.SigningKey, sig_alg? : @xmldsig.SignatureAlgorithm) -> String raise SamlError
+
+pub fn format_saml_timestamp(Int64) -> String
+
+pub fn parse_authn_request(String) -> AuthnRequest raise SamlError
+
+pub fn parse_idp_metadata(String) -> IdpMetadata raise SamlError
+
+pub fn parse_saml_timestamp(String) -> Int64 raise SamlError
+
+pub fn percent_decode(String) -> String raise SamlError
+
+pub fn percent_encode(String) -> String
+
+pub fn render_idp_metadata(String, String, String, String, want_authn_requests_signed? : Bool) -> String
+
+pub fn render_sp_metadata(SpMetadata) -> String
+
+pub fn verify_saml_response(String, ValidationPolicy) -> VerifiedAssertion raise SamlError
+
+pub fn xml_escape(String) -> String
+
+// Errors
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) suberror SamlError {
+  XmlError(message~ : String)
+  SecurityRejected(report~ : @security.AuditReport)
+  DsigError(message~ : String)
+  InvalidTimestamp(raw~ : String)
+  InvalidMetadata(reason~ : String)
+  InvalidBinding(reason~ : String)
+  DecompressionError(reason~ : String)
+  MissingField(field~ : String)
+  StatusNotSuccess(status_code~ : String)
+  IssuerMismatch(expected~ : String, got~ : String)
+  AudienceMismatch(expected~ : String, got~ : Array[String])
+  RecipientMismatch(expected~ : String, got~ : String)
+  InResponseToMismatch(expected~ : String, got~ : String)
+  AssertionNotYetValid(not_before~ : Int64, now~ : Int64)
+  AssertionExpired(not_on_or_after~ : Int64, now~ : Int64)
+  ReplayDetected(assertion_id~ : String)
+}
+pub impl Show for SamlError
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct AuthnRequest {
+  id : String
+  version : String
+  issue_instant_unix : Int64
+  issuer : String
+  destination : String?
+  acs_url : String?
+  protocol_binding : String?
+  name_id_format : String?
+  force_authn : Bool
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct CertSummary {
+  sha256_fingerprint_hex : String
+  not_before_unix : Int64?
+  not_after_unix : Int64?
+}
+
+pub(all) struct IdpMetadata {
+  entity_id : String
+  want_authn_requests_signed : Bool
+  sso_services : Array[ServiceEndpoint]
+  signing_certs : Array[@xmldsig.X509CertInfo]
+  cert_summaries : Array[CertSummary]
+}
+pub fn IdpMetadata::sso_location(Self, String) -> String?
+pub fn IdpMetadata::verifying_keys(Self) -> Array[@xmldsig.VerifyingKey]
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct RedirectPayload {
+  param_name : String
+  xml : String
+  relay_state : String?
+  sig_alg : @xmldsig.SignatureAlgorithm?
+  signature_verified : Bool
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct ServiceEndpoint {
+  binding : String
+  location : String
+  index : Int32?
+  is_default : Bool?
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct SpMetadata {
+  entity_id : String
+  authn_requests_signed : Bool
+  want_assertions_signed : Bool
+  acs_services : Array[ServiceEndpoint]
+  signing_cert_b64 : String?
+}
+
+pub(all) struct ValidationPolicy {
+  trusted_keys : Array[@xmldsig.VerifyingKey]
+  expected_audience : String
+  expected_issuer : String?
+  expected_recipient : String?
+  expected_in_response_to : String?
+  now_unix : Int64
+  clock_skew_secs : Int64
+  require_response_signed : Bool
+  allow_sha1 : Bool
+  seen_assertion_ids : Array[String]
+}
+pub fn ValidationPolicy::new(trusted_keys~ : Array[@xmldsig.VerifyingKey], expected_audience~ : String, now_unix~ : Int64, expected_issuer? : String, expected_recipient? : String, expected_in_response_to? : String, clock_skew_secs? : Int64, require_response_signed? : Bool, allow_sha1? : Bool, seen_assertion_ids? : Array[String]) -> Self
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct VerifiedAssertion {
+  response_id : String
+  assertion_id : String
+  in_response_to : String?
+  issuer : String
+  name_id : String
+  name_id_format : String?
+  session_index : String?
+  authn_context : String?
+  audiences : Array[String]
+  attributes : Map[String, Array[String]]
+  not_before_unix : Int64?
+  not_on_or_after_unix : Int64?
+  response_signed : Bool
+  assertion_signed : Bool
+  audit : @security.AuditReport
+}
+
+// Type aliases
+
+// Traits

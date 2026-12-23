@@ -1,0 +1,20 @@
+# Local private & build directories (never commit or distribute)
+/_build/
+/target/
+/.mooncakes/
+/.repos/
+/.moon/
+/release-local/
+/research/
+/demo-output/
+/output/
+__pycache__/
+*.pyc
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db

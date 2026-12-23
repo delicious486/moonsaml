@@ -1,0 +1,9 @@
+// Formal Anti-XSW (XML Signature Wrapping 1-8) and VerifiedSubtree isolation
+import {
+  "delicious486/moonsaml/xml",
+  "delicious486/moonsaml/xmldsig",
+}
+
+import {
+  "moonbitstack/mooncrypt/sign/ecdsa",
+} for "test"

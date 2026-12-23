@@ -1,0 +1,82 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "delicious486/moonsaml/security"
+
+import {
+  "delicious486/moonsaml/xml",
+  "delicious486/moonsaml/xmldsig",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const SAMLP_NS : String = "urn:oasis:names:tc:SAML:2.0:protocol"
+
+pub const SAML_NS : String = "urn:oasis:names:tc:SAML:2.0:assertion"
+
+pub fn audit_saml_response(String, Array[@xmldsig.VerifyingKey], allow_sha1? : Bool, require_response_signed? : Bool) -> AuditReport
+
+pub fn verify_saml_response_tree(String, Array[@xmldsig.VerifyingKey], allow_sha1? : Bool, require_response_signed? : Bool) -> VerifiedSamlTree raise SecurityError
+
+// Errors
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) suberror SecurityError {
+  VerificationRejected(report~ : AuditReport)
+}
+pub impl Show for SecurityError
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct AuditReport {
+  safe : Bool
+  response_signed : Bool
+  assertion_signed : Bool
+  signature_count : Int32
+  assertion_count : Int32
+  findings : Array[SecurityFinding]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum FindingKind {
+  ForbiddenDtdOrXmlError
+  DuplicateId
+  Xsw1ClonedResponseWrapper
+  Xsw2DetachedSignedResponse
+  Xsw3SiblingUnsignedAssertion
+  Xsw4WrappedUnsignedAssertion
+  Xsw5ModifiedUnsignedAssertion
+  Xsw6SignatureInsideSignedAssertionCopy
+  Xsw7ExtensionsWrapper
+  Xsw8ObjectWrapper
+  SignatureOutsideCanonicalTarget
+  MultipleAssertions
+  CommentInjection
+  AlgorithmDowngrade
+  DigestTampered
+  SignatureInvalid
+  UnsignedDocument
+  MissingResponseSignature
+  MissingAssertion
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct SecurityFinding {
+  kind : FindingKind
+  severity : String
+  span : @xml.Span?
+  message : String
+}
+
+pub struct VerifiedSamlTree {
+  // private fields
+}
+pub fn VerifiedSamlTree::assertion_element(Self) -> @xml.Element
+pub fn VerifiedSamlTree::assertion_signature(Self) -> @xmldsig.VerifiedSignature?
+pub fn VerifiedSamlTree::audit_report(Self) -> AuditReport
+pub fn VerifiedSamlTree::is_assertion_signed(Self) -> Bool
+pub fn VerifiedSamlTree::is_response_signed(Self) -> Bool
+pub fn VerifiedSamlTree::response_element(Self) -> @xml.Element
+pub fn VerifiedSamlTree::response_signature(Self) -> @xmldsig.VerifiedSignature?
+
+// Type aliases
+
+// Traits

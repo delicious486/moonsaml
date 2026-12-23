@@ -1,0 +1,4 @@
+// W3C Canonical XML 1.0 / 1.1 & Exclusive C14N 1.0 (RFC 3741)
+import {
+  "delicious486/moonsaml/xml",
+}

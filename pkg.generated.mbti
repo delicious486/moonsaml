@@ -1,0 +1,212 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "delicious486/moonsaml"
+
+import {
+  "delicious486/moonsaml/c14n",
+  "delicious486/moonsaml/saml",
+  "delicious486/moonsaml/security",
+  "delicious486/moonsaml/xml",
+  "delicious486/moonsaml/xmldsig",
+}
+
+// Values
+pub const BINDING_HTTP_POST : String = "urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST"
+
+pub const BINDING_HTTP_REDIRECT : String = "urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect"
+
+pub const DSIG_NS : String = "http://www.w3.org/2000/09/xmldsig#"
+
+pub const EXC_C14N_NS : String = "http://www.w3.org/2001/10/xml-exc-c14n#"
+
+pub const MD_NS : String = "urn:oasis:names:tc:SAML:2.0:metadata"
+
+pub const NAMEID_EMAIL : String = "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress"
+
+pub const NAMEID_PERSISTENT : String = "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent"
+
+pub const NAMEID_TRANSIENT : String = "urn:oasis:names:tc:SAML:2.0:nameid-format:transient"
+
+pub const NAMEID_UNSPECIFIED : String = "urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified"
+
+pub const SAMLP_NS : String = "urn:oasis:names:tc:SAML:2.0:protocol"
+
+pub const SAML_NS : String = "urn:oasis:names:tc:SAML:2.0:assertion"
+
+pub const STATUS_SUCCESS : String = "urn:oasis:names:tc:SAML:2.0:status:Success"
+
+pub const URI_C14N_10 : String = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315"
+
+pub const URI_C14N_10_WITH_COMMENTS : String = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315#WithComments"
+
+pub const URI_C14N_11 : String = "http://www.w3.org/2006/12/xml-c14n11"
+
+pub const URI_C14N_11_WITH_COMMENTS : String = "http://www.w3.org/2006/12/xml-c14n11#WithComments"
+
+pub const URI_DIGEST_SHA1 : String = "http://www.w3.org/2000/09/xmldsig#sha1"
+
+pub const URI_DIGEST_SHA256 : String = "http://www.w3.org/2001/04/xmlenc#sha256"
+
+pub const URI_DIGEST_SHA384 : String = "http://www.w3.org/2001/04/xmldsig-more#sha384"
+
+pub const URI_DIGEST_SHA512 : String = "http://www.w3.org/2001/04/xmlenc#sha512"
+
+pub const URI_ENVELOPED_SIGNATURE : String = "http://www.w3.org/2000/09/xmldsig#enveloped-signature"
+
+pub const URI_EXC_C14N_10 : String = "http://www.w3.org/2001/10/xml-exc-c14n#"
+
+pub const URI_EXC_C14N_10_WITH_COMMENTS : String = "http://www.w3.org/2001/10/xml-exc-c14n#WithComments"
+
+pub const URI_SIG_ECDSA_SHA256 : String = "http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha256"
+
+pub const URI_SIG_ECDSA_SHA384 : String = "http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha384"
+
+pub const URI_SIG_RSA_SHA1 : String = "http://www.w3.org/2000/09/xmldsig#rsa-sha1"
+
+pub const URI_SIG_RSA_SHA256 : String = "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"
+
+pub const URI_SIG_RSA_SHA384 : String = "http://www.w3.org/2001/04/xmldsig-more#rsa-sha384"
+
+pub const URI_SIG_RSA_SHA512 : String = "http://www.w3.org/2001/04/xmldsig-more#rsa-sha512"
+
+pub const XMLNS_NAMESPACE_URI : String = "http://www.w3.org/2000/xmlns/"
+
+pub const XML_NAMESPACE_URI : String = "http://www.w3.org/XML/1998/namespace"
+
+pub fn audit_saml_response(String, Array[@xmldsig.VerifyingKey], allow_sha1? : Bool, require_response_signed? : Bool) -> @security.AuditReport
+
+pub fn base64_decode(String) -> Bytes raise @xmldsig.DsigError
+
+pub fn base64_encode(BytesView) -> String
+
+pub fn build_authn_request(id~ : String, issue_instant_unix~ : Int64, issuer~ : String, destination~ : String, acs_url~ : String, protocol_binding? : String, name_id_format? : String, force_authn? : Bool) -> String
+
+pub fn build_signed_saml_response(response_id~ : String, assertion_id~ : String, in_response_to~ : String, issuer~ : String, destination~ : String, audience~ : String, name_id~ : String, issue_instant_unix~ : Int64, not_before_unix~ : Int64, not_on_or_after_unix~ : Int64, signing_key~ : @xmldsig.SigningKey, attributes? : Array[(String, Array[String])], sig_alg? : @xmldsig.SignatureAlgorithm, cert_b64? : String, sign_assertion? : Bool, sign_response? : Bool) -> String raise @saml.SamlError
+
+pub fn c14n_options_from_uri(String, inclusive_prefixes? : Array[String], excluded_element_ids? : Array[Int32]) -> @c14n.C14nOptions?
+
+pub fn canonicalize_document(@xml.Document, opts? : @c14n.C14nOptions) -> String
+
+pub fn canonicalize_element(@xml.Element, doc? : @xml.Document, opts? : @c14n.C14nOptions) -> String
+
+pub fn canonicalize_xml_exclusive(String, with_comments? : Bool, inclusive_prefixes? : Array[String]) -> String raise @xml.XmlError
+
+pub fn decode_and_verify_redirect_query(String, trusted_keys? : Array[@xmldsig.VerifyingKey], require_signature? : Bool, allow_sha1? : Bool, max_inflated_bytes? : Int32) -> @saml.RedirectPayload raise @saml.SamlError
+
+pub fn decode_post_payload(String) -> String raise @saml.SamlError
+
+pub fn encode_post_payload(String) -> String
+
+pub fn encode_redirect_query(String, param_name? : String, relay_state? : String, signing_key? : @xmldsig.SigningKey, sig_alg? : @xmldsig.SignatureAlgorithm) -> String raise @saml.SamlError
+
+pub fn eval_json_command(String) -> String
+
+pub fn format_saml_timestamp(Int64) -> String
+
+pub fn parse_authn_request(String) -> @saml.AuthnRequest raise @saml.SamlError
+
+pub fn parse_idp_metadata(String) -> @saml.IdpMetadata raise @saml.SamlError
+
+pub fn parse_prefix_list(String) -> Array[String]
+
+pub fn parse_saml_timestamp(String) -> Int64 raise @saml.SamlError
+
+pub fn parse_signing_key_pem(String) -> @xmldsig.SigningKey raise @xmldsig.DsigError
+
+pub fn parse_verifying_key_pem(String) -> @xmldsig.VerifyingKey raise @xmldsig.DsigError
+
+pub fn parse_x509_certificate_base64(String) -> @xmldsig.X509CertInfo raise @xmldsig.DsigError
+
+pub fn parse_x509_certificate_der(BytesView) -> @xmldsig.X509CertInfo raise @xmldsig.DsigError
+
+pub fn parse_x509_certificate_pem(String) -> @xmldsig.X509CertInfo raise @xmldsig.DsigError
+
+pub fn parse_xml(String, max_depth? : Int32) -> @xml.Document raise @xml.XmlError
+
+pub fn percent_decode(String) -> String raise @saml.SamlError
+
+pub fn percent_encode(String) -> String
+
+pub fn render_idp_metadata(String, String, String, String, want_authn_requests_signed? : Bool) -> String
+
+pub fn render_sp_metadata(@saml.SpMetadata) -> String
+
+pub fn sign_enveloped(String, String, @xmldsig.SigningKey, sig_alg? : @xmldsig.SignatureAlgorithm, digest_alg? : @xmldsig.DigestAlgorithm, cert_b64? : String) -> String raise @xmldsig.DsigError
+
+pub fn verify_saml_response(String, @saml.ValidationPolicy) -> @saml.VerifiedAssertion raise @saml.SamlError
+
+pub fn verify_saml_response_tree(String, Array[@xmldsig.VerifyingKey], allow_sha1? : Bool, require_response_signed? : Bool) -> @security.VerifiedSamlTree raise @security.SecurityError
+
+pub fn verify_signature(@xml.Document, @xml.Element, @xmldsig.VerifyOptions) -> @xmldsig.VerifiedSignature raise @xmldsig.DsigError
+
+pub fn version() -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @xml {type Attr}
+
+pub using @security {type AuditReport}
+
+pub using @saml {type AuthnRequest}
+
+pub using @c14n {type C14nMode}
+
+pub using @c14n {type C14nOptions}
+
+pub using @saml {type CertSummary}
+
+pub using @xmldsig {type DigestAlgorithm}
+
+pub using @xml {type Document}
+
+pub using @xmldsig {type DsigError}
+
+pub using @xml {type Element}
+
+pub using @security {type FindingKind}
+
+pub using @saml {type IdpMetadata}
+
+pub using @xml {type MiscNode}
+
+pub using @xml {type Node}
+
+pub using @xml {type NsDecl}
+
+pub using @saml {type RedirectPayload}
+
+pub using @saml {type SamlError}
+
+pub using @security {type SecurityError}
+
+pub using @security {type SecurityFinding}
+
+pub using @saml {type ServiceEndpoint}
+
+pub using @xmldsig {type SignatureAlgorithm}
+
+pub using @xmldsig {type SigningKey}
+
+pub using @saml {type SpMetadata}
+
+pub using @xml {type Span}
+
+pub using @saml {type ValidationPolicy}
+
+pub using @saml {type VerifiedAssertion}
+
+pub using @security {type VerifiedSamlTree}
+
+pub using @xmldsig {type VerifiedSignature}
+
+pub using @xmldsig {type VerifyOptions}
+
+pub using @xmldsig {type VerifyingKey}
+
+pub using @xmldsig {type X509CertInfo}
+
+pub using @xml {type XmlError}
+
+// Traits

@@ -1,0 +1,162 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "delicious486/moonsaml/xmldsig"
+
+import {
+  "delicious486/moonsaml/xml",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "moonbitstack/mooncrypt/curve",
+}
+
+// Values
+pub const DSIG_NS : String = "http://www.w3.org/2000/09/xmldsig#"
+
+pub const EXC_C14N_NS : String = "http://www.w3.org/2001/10/xml-exc-c14n#"
+
+pub const URI_DIGEST_SHA1 : String = "http://www.w3.org/2000/09/xmldsig#sha1"
+
+pub const URI_DIGEST_SHA256 : String = "http://www.w3.org/2001/04/xmlenc#sha256"
+
+pub const URI_DIGEST_SHA384 : String = "http://www.w3.org/2001/04/xmldsig-more#sha384"
+
+pub const URI_DIGEST_SHA512 : String = "http://www.w3.org/2001/04/xmlenc#sha512"
+
+pub const URI_ENVELOPED_SIGNATURE : String = "http://www.w3.org/2000/09/xmldsig#enveloped-signature"
+
+pub const URI_SIG_ECDSA_SHA256 : String = "http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha256"
+
+pub const URI_SIG_ECDSA_SHA384 : String = "http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha384"
+
+pub const URI_SIG_RSA_SHA1 : String = "http://www.w3.org/2000/09/xmldsig#rsa-sha1"
+
+pub const URI_SIG_RSA_SHA256 : String = "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"
+
+pub const URI_SIG_RSA_SHA384 : String = "http://www.w3.org/2001/04/xmldsig-more#rsa-sha384"
+
+pub const URI_SIG_RSA_SHA512 : String = "http://www.w3.org/2001/04/xmldsig-more#rsa-sha512"
+
+pub fn base64_decode(String) -> Bytes raise DsigError
+
+pub fn base64_encode(BytesView) -> String
+
+pub fn compute_digest(BytesView, DigestAlgorithm) -> Bytes
+
+pub fn ct_bytes_eq(BytesView, BytesView) -> Bool
+
+pub fn digest_algorithm_from_uri(String) -> DigestAlgorithm?
+
+pub fn ecdsa_der_to_raw(BytesView, @curve.Curve) -> Bytes raise DsigError
+
+pub fn ecdsa_raw_to_der(BytesView, @curve.Curve) -> Bytes raise DsigError
+
+pub fn extract_embedded_certificates(@xml.Element) -> Array[X509CertInfo] raise DsigError
+
+pub fn parse_signing_key_pem(String) -> SigningKey raise DsigError
+
+pub fn parse_spki_der(BytesView) -> VerifyingKey raise DsigError
+
+pub fn parse_verifying_key_pem(String) -> VerifyingKey raise DsigError
+
+pub fn parse_x509_certificate_base64(String) -> X509CertInfo raise DsigError
+
+pub fn parse_x509_certificate_der(BytesView) -> X509CertInfo raise DsigError
+
+pub fn parse_x509_certificate_pem(String) -> X509CertInfo raise DsigError
+
+pub fn sign_enveloped(String, String, SigningKey, sig_alg? : SignatureAlgorithm, digest_alg? : DigestAlgorithm, cert_b64? : String) -> String raise DsigError
+
+pub fn sign_raw_bytes(BytesView, SigningKey, SignatureAlgorithm) -> Bytes raise DsigError
+
+pub fn signature_algorithm_from_uri(String) -> SignatureAlgorithm?
+
+pub fn verify_raw_bytes(BytesView, BytesView, VerifyingKey, SignatureAlgorithm) -> Bool
+
+pub fn verify_signature(@xml.Document, @xml.Element, VerifyOptions) -> VerifiedSignature raise DsigError
+
+// Errors
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) suberror DsigError {
+  InvalidBase64(reason~ : String)
+  InvalidCertificate(reason~ : String)
+  InvalidKey(reason~ : String)
+  MalformedSignature(span~ : @xml.Span, reason~ : String)
+  UnsupportedAlgorithm(span~ : @xml.Span, uri~ : String)
+  InsecureAlgorithm(span~ : @xml.Span, uri~ : String)
+  UnsupportedTransform(span~ : @xml.Span, uri~ : String)
+  UnsupportedReferenceUri(span~ : @xml.Span, uri~ : String)
+  MissingReferenceTarget(span~ : @xml.Span, uri~ : String)
+  DuplicateReferenceId(span~ : @xml.Span, id~ : String, count~ : Int32)
+  DigestMismatch(span~ : @xml.Span, reference_uri~ : String)
+  SignatureVerificationFailed(span~ : @xml.Span)
+  InvalidSignature(reason~ : String)
+  NoTrustedKeyProvided
+  XmlParseError(message~ : String)
+}
+pub impl Show for DsigError
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum DigestAlgorithm {
+  Sha256
+  Sha384
+  Sha512
+  Sha1
+}
+pub fn DigestAlgorithm::uri(Self) -> String
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum SignatureAlgorithm {
+  RsaSha256
+  RsaSha384
+  RsaSha512
+  RsaSha1
+  EcdsaSha256
+  EcdsaSha384
+}
+pub fn SignatureAlgorithm::uri(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SigningKey {
+  Rsa(modulus~ : Bytes, exponent~ : Bytes, private_exponent~ : Bytes, prime_p~ : Bytes, prime_q~ : Bytes)
+  Ecdsa(curve~ : @curve.Curve, scalar~ : Bytes)
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct VerifiedSignature {
+  signature_element_id : Int32
+  signature_span : @xml.Span
+  signed_element_id : Int32
+  signed_element_span : @xml.Span
+  reference_uri : String
+  canonicalized_target : String
+  digest_algorithm : DigestAlgorithm
+  signature_algorithm : SignatureAlgorithm
+  c14n_algorithm : String
+  inclusive_prefixes : Array[String]
+}
+
+pub(all) struct VerifyOptions {
+  trusted_keys : Array[VerifyingKey]
+  allow_sha1 : Bool
+  allow_embedded_key_info : Bool
+}
+pub fn VerifyOptions::new(Array[VerifyingKey], allow_sha1? : Bool, allow_embedded_key_info? : Bool) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum VerifyingKey {
+  Rsa(modulus~ : Bytes, exponent~ : Bytes)
+  Ecdsa(curve~ : @curve.Curve, point~ : Bytes)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct X509CertInfo {
+  verifying_key : VerifyingKey
+  der : Bytes
+  sha256_fingerprint_hex : String
+  not_before_unix : Int64?
+  not_after_unix : Int64?
+}
+
+// Type aliases
+
+// Traits

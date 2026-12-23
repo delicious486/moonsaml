@@ -1,0 +1,27 @@
+# Mooncakes package archive ignore list
+# Note: .moonignore replaces .gitignore in the same directory, so all private exclusions are repeated here.
+/_build/
+/target/
+/.mooncakes/
+/.repos/
+/.moon/
+/.git/
+/.github/
+/release-local/
+/research/
+/demo-output/
+/output/
+/docs/
+/scripts/
+/submission-proposal.md
+/project-proposal.md
+__pycache__/
+*.pyc
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db

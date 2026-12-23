@@ -1,0 +1,52 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "delicious486/moonsaml/c14n"
+
+import {
+  "delicious486/moonsaml/xml",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const URI_C14N_10 : String = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315"
+
+pub const URI_C14N_10_WITH_COMMENTS : String = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315#WithComments"
+
+pub const URI_C14N_11 : String = "http://www.w3.org/2006/12/xml-c14n11"
+
+pub const URI_C14N_11_WITH_COMMENTS : String = "http://www.w3.org/2006/12/xml-c14n11#WithComments"
+
+pub const URI_EXC_C14N_10 : String = "http://www.w3.org/2001/10/xml-exc-c14n#"
+
+pub const URI_EXC_C14N_10_WITH_COMMENTS : String = "http://www.w3.org/2001/10/xml-exc-c14n#WithComments"
+
+pub fn canonicalize_document(@xml.Document, opts? : C14nOptions) -> String
+
+pub fn canonicalize_element(@xml.Element, doc? : @xml.Document, opts? : C14nOptions) -> String
+
+pub fn options_from_uri(String, inclusive_prefixes? : Array[String], excluded_element_ids? : Array[Int32]) -> C14nOptions?
+
+pub fn parse_prefix_list(String) -> Array[String]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum C14nMode {
+  Inclusive
+  Exclusive
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct C14nOptions {
+  mode : C14nMode
+  with_comments : Bool
+  inclusive_prefixes : Array[String]
+  excluded_element_ids : Array[Int32]
+}
+pub fn C14nOptions::exclusive(with_comments? : Bool, inclusive_prefixes? : Array[String], excluded_element_ids? : Array[Int32]) -> Self
+pub fn C14nOptions::inclusive(with_comments? : Bool, excluded_element_ids? : Array[Int32]) -> Self
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,15 @@
+MoonSAML
+Copyright 2026 MoonSAML Contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+MoonSAML is an original pure-MoonBit clean-room implementation of W3C Canonical
+XML 1.0 / Exclusive XML Canonicalization 1.0 (RFC 3741), W3C XML Signature
+Syntax and Processing (XML-DSig 1.1), Anti-XSW (XML Signature Wrapping) formal
+security verification, and OASIS SAML 2.0 Core, Bindings, and Metadata.
+
+Runtime MoonBit ecosystem dependencies (declared in moon.mod, not vendored):
+- gaato/deflate (Apache-2.0): RFC 1951 Raw DEFLATE compression/decompression
+  for SAML 2.0 HTTP-Redirect binding.
+- moonbitstack/mooncrypt (Apache-2.0): Pure-MoonBit cryptographic primitives
+  (SHA-2, RSA PKCS#1 v1.5, ECDSA P-256/P-384, ASN.1 DER, PEM/SPKI/PKCS#8 keys).

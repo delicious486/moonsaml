@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  cross-platform-matrix:
+    name: MoonBit 4-Backend (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup MoonBit
+        uses: moonbit-community/setup-moonbit@main
+
+      - name: Print toolchain versions
+        shell: bash
+        run: |
+          moon version --all
+          node --version
+
+      - name: Update dependencies
+        shell: bash
+        run: moon update
+
+      - name: Check formatting
+        shell: bash
+        run: moon fmt --check
+
+      - name: Type-check all 4 targets with --deny-warn
+        shell: bash
+        run: |
+          for t in wasm-gc wasm js native; do
+            echo "=== moon check --deny-warn --target $t ==="
+            moon check --deny-warn --target "$t"
+          done
+
+      - name: Run test suite on all 4 targets (debug)
+        shell: bash
+        run: |
+          for t in wasm-gc wasm js native; do
+            echo "=== moon test --target $t ==="
+            moon test --target "$t"
+          done
+
+      - name: Run release tests (wasm-gc and native)
+        shell: bash
+        run: |
+          moon test --target wasm-gc --release
+          moon test --target native --release
+
+      - name: Smoke test CLI demo on all 4 targets
+        shell: bash
+        run: |
+          for t in wasm-gc wasm js native; do
+            echo "=== moon run --target $t cmd/moonsaml -- demo ==="
+            moon run --target "$t" cmd/moonsaml -- demo
+          done
+
+      - name: Inspect publish package manifest
+        shell: bash
+        run: moon package --list
+
+  independent-oracles:
+    name: Independent Differential Oracles (Python lxml/signxml + Go goxmldsig)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Setup MoonBit
+        uses: moonbit-community/setup-moonbit@main
+
+      - name: Build native and JS release CLIs
+        shell: bash
+        run: |
+          moon update
+          moon build --target native --release
+          moon build --target js --release
+
+      - name: Install Python oracle dependencies (lxml, signxml, cryptography)
+        shell: bash
+        run: python3 -m pip install --upgrade pip lxml signxml cryptography
+
+      - name: Run Python oracle against native release binary
+        shell: bash
+        run: |
+          MOONSAML_CLI="$PWD/_build/native/release/build/cmd/moonsaml/moonsaml.exe" \
+            python3 scripts/oracle_verify.py
+
+      - name: Run Python oracle against JS release bundle (Node.js)
+        shell: bash
+        run: |
+          MOONSAML_CLI="$PWD/_build/js/release/build/cmd/moonsaml/moonsaml.js" \
+            python3 scripts/oracle_verify.py
+
+      - name: Run Go goxmldsig oracle against native release binary
+        shell: bash
+        run: |
+          cd scripts/oracle_go
+          go mod tidy
+          MOONSAML_CLI="$PWD/../../_build/native/release/build/cmd/moonsaml/moonsaml.exe" \
+            go run .

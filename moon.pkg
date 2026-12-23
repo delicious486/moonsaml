@@ -1,0 +1,15 @@
+// MoonSAML root facade package
+import {
+  "moonbitlang/core/json",
+  "delicious486/moonsaml/c14n",
+  "delicious486/moonsaml/saml",
+  "delicious486/moonsaml/security",
+  "delicious486/moonsaml/xml",
+  "delicious486/moonsaml/xmldsig",
+}
+
+import {
+  "moonbitstack/mooncrypt/sign/ecdsa",
+} for "test"
+
+supported_targets = "js + native + wasm + wasm-gc"

@@ -1,0 +1,9 @@
+import {
+  "moonbitlang/core/env",
+  "moonbitstack/mooncrypt/sign/ecdsa",
+  "delicious486/moonsaml" @lib,
+}
+
+supported_targets = "js + native + wasm + wasm-gc"
+
+pkgtype(kind: "executable")

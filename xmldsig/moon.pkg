@@ -1,0 +1,13 @@
+// W3C XML Signature Syntax and Processing (XML-DSig 1.1)
+import {
+  "moonbitlang/core/encoding/utf8",
+  "moonbitstack/mooncrypt/asn1",
+  "moonbitstack/mooncrypt/curve",
+  "moonbitstack/mooncrypt/hash/sha1",
+  "moonbitstack/mooncrypt/hash/sha2",
+  "moonbitstack/mooncrypt/key",
+  "moonbitstack/mooncrypt/rsa",
+  "moonbitstack/mooncrypt/sign/ecdsa",
+  "delicious486/moonsaml/c14n",
+  "delicious486/moonsaml/xml",
+}
