@@ -20,9 +20,9 @@ moon add delicious486/moonsaml
 | :--- | :--- |
 | `delicious486/moonsaml/xml` | Hardened XML 1.0 namespace-aware DOM with source `Span`s; unconditionally rejects `<!DOCTYPE>`, `<!ENTITY>` (XXE / Billion Laughs), duplicate attributes, unbound prefixes, and excessive nesting; includes global duplicate-ID scanner and comment-injection detector. |
 | `delicious486/moonsaml/c14n` | W3C Canonical XML 1.0 / 1.1 and Exclusive XML Canonicalization 1.0 (RFC 3741), including `InclusiveNamespaces PrefixList` (`#default`), Unicode codepoint lexicographical sorting, ancestor `xml:*` inheritance on Inclusive subsets, and enveloped-signature exclusion. |
-| `delicious486/moonsaml/xmldsig` | W3C XML-DSig 1.1 verification and enveloped signing (RSA PKCS#1 v1.5 SHA-256/384/512, ECDSA P-256/P-384 IEEE P1363 raw `r\|\|s`), X.509 DER/PEM/Base64 SPKI & SHA-256 fingerprint extraction, PKCS#8/PKCS#1/SEC1 private key parsing, constant-time digest comparison, and secure-by-default SHA-1 rejection. |
-| `delicious486/moonsaml/security` | Formal Anti-XSW 1–8 verifier, structured JSON `AuditReport` with exact XML byte/line spans, comment-injection guard, and opaque `VerifiedSamlTree` enforcing "verify-then-reparse". |
-| `delicious486/moonsaml/saml` | OASIS SAML 2.0 Core (`AuthnRequest`, `Response`/`Assertion`, `ValidationPolicy`, `VerifiedAssertion`, replay & clock-skew guards), IdP/SP Metadata (`EntityDescriptor`), HTTP-POST, and signed HTTP-Redirect (RFC 1951 Raw DEFLATE with bounded `max_inflated_bytes` + RSA/ECDSA ASN.1 DER query signatures). |
+| `delicious486/moonsaml/xmldsig` | W3C XML-DSig 1.1 verification and enveloped signing (RSA PKCS#1 v1.5 SHA-256/384/512, ECDSA P-256/P-384 IEEE P1363 raw `r\|\|s`, explicit `InclusiveNamespaces PrefixList`), X.509 DER/PEM/Base64 SPKI & SHA-256 fingerprint extraction, PKCS#8/PKCS#1/SEC1 private key parsing, constant-time digest comparison, and secure-by-default SHA-1 rejection. |
+| `delicious486/moonsaml/security` | Formal Anti-XSW 1–8 verifier, structured JSON `AuditReport` with exact XML byte/line spans, comment-injection guard, and read-only `VerifiedSamlTree` enforcing "verify-then-reparse". |
+| `delicious486/moonsaml/saml` | OASIS SAML 2.0 Core (`AuthnRequest` + signed HTTP-POST `AuthnRequest`, `Response`/`Assertion`, Single Logout `LogoutRequest`/`LogoutResponse`, `ValidationPolicy`, `VerifiedAssertion`, replay & clock-skew guards), bidirectional IdP/SP Metadata (`EntityDescriptor`), HTTP-POST, and signed HTTP-Redirect (RFC 1951 Raw DEFLATE with bounded `max_inflated_bytes` + RSA/ECDSA ASN.1 DER query signatures). |
 | `delicious486/moonsaml` | Root facade re-exporting core APIs plus `eval_json_command` (pure Sans-IO JSON RPC contract usable from browsers, edge runtimes, WASM hosts, and CLI). |
 | `delicious486/moonsaml/cmd/moonsaml` | Cross-backend executable CLI (`demo`, `c14n`, `eval-json`, `help`) running on `wasm-gc`, `wasm`, `js`, and `native`. |
 
@@ -82,6 +82,42 @@ test "json api blocks XXE DOCTYPE and audits unsigned SAML responses" {
 }
 ```
 
+### 4. SAML 2.0 Single Logout (SLO) & Bidirectional SP Metadata
+
+```mbt check
+///|
+test "roundtrip SP Metadata and SAML 2.0 Single Logout messages" {
+  let sp : @moonsaml.SpMetadata = {
+    entity_id: "https://sp.example.com/metadata",
+    authn_requests_signed: true,
+    want_assertions_signed: true,
+    acs_services: [
+      {
+        binding: @moonsaml.BINDING_HTTP_POST,
+        location: "https://sp.example.com/acs",
+        index: Some(0),
+        is_default: Some(true),
+      },
+    ],
+    signing_cert_b64: None,
+  }
+  let parsed_sp = @moonsaml.parse_sp_metadata(@moonsaml.render_sp_metadata(sp))
+  assert_eq(parsed_sp.entity_id, "https://sp.example.com/metadata")
+
+  let slo_xml = @moonsaml.build_logout_request(
+    id="_slo_doc_1",
+    issue_instant_unix=1798027200L,
+    issuer="https://sp.example.com/metadata",
+    destination="https://idp.example.com/slo",
+    name_id="alice@example.com",
+    session_indexes=["_sess_1"],
+  )
+  let parsed_slo = @moonsaml.parse_logout_request(slo_xml)
+  assert_eq(parsed_slo.name_id, "alice@example.com")
+  assert_eq(parsed_slo.session_indexes, ["_sess_1"])
+}
+```
+
 ---
 
 ## CLI Usage (All 4 Targets)
@@ -104,8 +140,8 @@ moon run cmd/moonsaml -- eval-json '{"op":"c14n","xml":"<a z=\"1\" a=\"2\"/>","m
 
 ## Security Scope & Known Limitations
 
-- **Supported**: SAML 2.0 Web Browser SSO (`AuthnRequest`, `Response`/`Assertion`, IdP/SP Metadata, HTTP-POST, HTTP-Redirect), W3C Exc-C14N 1.0 & C14N 1.0/1.1, W3C XML-DSig 1.1 enveloped signatures (RSA-SHA256/384/512, ECDSA P-256/P-384; SHA-1 disabled by default), formal Anti-XSW 1–8 & comment-injection defense.
-- **Not in v0.1.0 scope**: XML Encryption (`xenc:EncryptedAssertion`), SOAP/Artifact back-channel bindings, Single Logout (`LogoutRequest`/`LogoutResponse`), X.509 CA chain / CRL / OCSP validation (SAML trusts pinned IdP Metadata certificates directly per OASIS Metadata trust model), and stateful replay cache persistence (callers supply `seen_assertion_ids` and persist returned `assertion_id` per Sans-IO design).
+- **Supported (`v0.2.0`)**: SAML 2.0 Web Browser SSO & Single Logout (`AuthnRequest` + signed `AuthnRequest`, `Response`/`Assertion`, `LogoutRequest`/`LogoutResponse`, bidirectional IdP & SP Metadata, HTTP-POST, HTTP-Redirect), W3C Exc-C14N 1.0 & C14N 1.0/1.1, W3C XML-DSig 1.1 enveloped signatures with explicit `InclusiveNamespaces PrefixList` (RSA-SHA256/384/512, ECDSA P-256/P-384; SHA-1 disabled by default), formal Anti-XSW 1–8 & comment-injection defense.
+- **Not in v0.2.0 scope**: XML Encryption (`xenc:EncryptedAssertion`), SOAP/Artifact back-channel bindings, X.509 CA chain / CRL / OCSP validation (SAML trusts pinned IdP/SP Metadata certificates directly per OASIS Metadata trust model), and stateful replay cache persistence (callers supply `seen_assertion_ids` and persist returned `assertion_id` per Sans-IO design).
 
 ---
 

@@ -3,7 +3,7 @@
 
 ///|
 test "root facade end-to-end C14N, SAML verification, Anti-XSW audit, and JSON API contract" {
-  assert_eq(@moonsaml.version(), "0.1.0")
+  assert_eq(@moonsaml.version(), "0.2.0")
   let c = @moonsaml.canonicalize_xml_exclusive(
     "<a:Root xmlns:a=\"urn:a\" xmlns:unused=\"urn:u\" b=\"2\" a=\"1\"><a:Child/></a:Root>",
   )

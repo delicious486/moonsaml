@@ -17,14 +17,14 @@
 
 | Category | Count | Pass / Fail | Scope |
 | :--- | ---: | :--- | :--- |
-| MoonBit Unit Tests (`*_test.mbt`) | 20 | 20 / 0 | `xml`, `c14n`, `xmldsig`, `security`, `saml`, root facade |
-| `README.mbt.md` Executable Doc Tests (`mbt check`) | 3 | 3 / 0 | Root package doc examples executed by `moon test` |
-| **Total `moon test` per target** | **23** | **23 / 0** | Identical across `wasm-gc`, `wasm`, `js`, `native` |
+| MoonBit Unit Tests (`*_test.mbt`) | 23 | 23 / 0 | `xml`, `c14n`, `xmldsig` (incl. `InclusiveNamespaces`), `security`, `saml` (incl. SP Metadata, signed `AuthnRequest`, Single Logout), root facade |
+| `README.mbt.md` Executable Doc Tests (`mbt check`) | 4 | 4 / 0 | Root package doc examples executed by `moon test` |
+| **Total `moon test` per target** | **27** | **27 / 0** | Identical across `wasm-gc`, `wasm`, `js`, `native` |
 | Extracted-Archive Independent Consumer Test | 1 | 1 / 0 | Standalone module importing all 6 public packages from unpacked `.zip` (`24/24` with member tests) |
 | Live Mooncakes Registry Consumer (`moon add delicious486/moonsaml@0.1.0`) | 1 | 1 / 0 | Clean temp module outside any `moon.work`; verified SHA-256 `104c088a...` + `LICENSE`/`NOTICE`/`THIRD_PARTY_NOTICES.md` + all 6 public packages across `wasm-gc`/`wasm`/`js`/`native` |
 | Python Independent Oracle — C14N (`lxml` + W3C vectors) | 22 | 22 / 0 | 20 byte-for-byte `lxml` cases + 2 W3C normative subset vectors (verified on both native `.exe` and JS `node`) |
-| Python Independent Oracle — XML-DSig (`signxml` + OpenSSL) | 11 suites + 14 neg/opt-in | 100% PASS | 6 `signxml -> MoonSAML` + 5 `MoonSAML -> signxml` + tamper/wrong-key/SHA-1 checks (both native and JS) |
-| Python Independent Oracle — SAML 2.0 & Weaponized Attacks | 10 attacks + 3 flows | 100% PASS | IdP Metadata + X.509 SHA-256 + bidirectional HTTP-Redirect + `signxml` SAML Response + XSW 1–8, Comment Injection, XXE (both native and JS) |
+| Python Independent Oracle — XML-DSig (`signxml` + OpenSSL) | 12 suites + 14 neg/opt-in | 100% PASS | 6 `signxml -> MoonSAML` + 6 `MoonSAML -> signxml` (incl. `InclusiveNamespaces PrefixList`) + tamper/wrong-key/SHA-1 checks (both native and JS) |
+| Python Independent Oracle — SAML 2.0 & Weaponized Attacks | 10 attacks + 6 flows | 100% PASS | IdP & SP Metadata + X.509 SHA-256 + bidirectional HTTP-Redirect + signed `AuthnRequest` + Single Logout (`LogoutRequest`/`LogoutResponse`) + `signxml` SAML Response + XSW 1–8, Comment Injection, XXE (both native and JS) |
 | Go Independent Oracle (`scripts/oracle_go/`) | 3 suites | 100% PASS (CI) | `goxmldsig` Exc-C14N + bidirectional RSA-SHA256 XML-DSig; passed on GitHub Actions `ubuntu-latest` (run `51331128076`) |
 
 ---
@@ -35,8 +35,8 @@
 | :--- | :---: | :---: | :---: | :---: |
 | `moon fmt --check` | PASS | PASS | PASS | PASS |
 | `moon check --deny-warn` (0 warnings) | PASS | PASS | PASS | PASS |
-| `moon test` (debug, 23/23) | PASS | PASS | PASS | PASS |
-| `moon test --release` (23/23) | PASS | — | — | PASS |
+| `moon test` (debug, 27/27) | PASS | PASS | PASS | PASS |
+| `moon test --release` (27/27) | PASS | — | — | PASS |
 | `moon build --release` (`cmd/moonsaml`) | — | — | PASS (`moonsaml.js`) | PASS (`moonsaml.exe`) |
 | `moon run cmd/moonsaml -- demo` | PASS | PASS | PASS | PASS |
 | Extracted `.zip` consumer `moon check --deny-warn` + `moon test` | PASS | PASS | PASS | PASS |
@@ -64,13 +64,13 @@ Excluded directories: `_build/`, `release-local/`, `.mooncakes/`, `.git/`.
 
 | Category | Files | Physical Lines | Non-blank Non-comment SLOC |
 | :--- | ---: | ---: | ---: |
-| Library implementation (`.mbt`, 6 packages) | 13 | 5,706 | 4,900 |
+| Library implementation (`.mbt`, 6 packages) | 14 | 6,641 | 5,761 |
 | Cross-backend CLI (`cmd/moonsaml/main.mbt`) | 1 | 164 | 144 |
-| Unit tests (`*_test.mbt`) | 6 | 919 | 788 |
-| Generated public interfaces (`*.mbti`) | 7 | 807 | 534 |
-| External differential oracles (`scripts/`) | 3 | 677 | 596 |
-| **MoonBit Implementation + Tests Subtotal** | **20** | **6,789** | **5,832** |
+| Unit tests (`*_test.mbt`) | 6 | 1,139 | 982 |
+| Generated public interfaces (`*.mbti`) | 7 | 887 | 589 |
+| External differential oracles (`scripts/`) | 3 | 836 | 742 |
+| **MoonBit Implementation + Tests Subtotal** | **21** | **7,944** | **6,887** |
 
 - **Sensitive-data & Hygiene Scan**: **0 leaks** (0 Windows user paths, 0 personal emails, 0 tokens, 0 real private key blocks, 0 historical account identifiers, 0 relative path overrides).
 - **`README.mbt.md` ↔ `README.md` Sync**: SHA-256 byte-for-byte match (`True`).
-- **Package Archive**: `_build/publish/delicious486-moonsaml-0.1.0.zip` (40 distributable files; excludes `docs/`, `scripts/`, `release-local/`, `.github/`, and proposal drafts).
+- **Package Archive (`v0.2.0`)**: `_build/publish/delicious486-moonsaml-0.2.0.zip` (41 distributable files, 86,886 bytes; excludes `docs/`, `scripts/`, `release-local/`, `.github/`, and proposal drafts).

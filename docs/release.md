@@ -1,13 +1,34 @@
 # MoonSAML Release Record
 
-- **Release Status**: **已发布至 GitHub 与 Mooncakes（`v0.1.0` 正式上线）**
+- **Current Release**: **`v0.2.0`**（已准备发布至 GitHub 与 Mooncakes；历史 `v0.1.0` 已正式上线并保留记录）
 - **Module Name**: `delicious486/moonsaml`
-- **Version**: `0.1.0`
-- **Release Tag / Commit**: `v0.1.0` (`3f2e3af`)
 - **License**: `Apache-2.0` (`LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` included in publish archive)
 - **GitHub Repository**: https://github.com/delicious486/moonsaml
-- **GitHub Actions CI**: https://github.com/delicious486/moonsaml/actions/runs/51331128076
 - **Mooncakes URL**: https://mooncakes.io/docs/delicious486/moonsaml
+
+---
+
+## Release `v0.2.0` (2026-12-23)
+
+- **New Capabilities**:
+  - `xmldsig::sign_enveloped` explicit `InclusiveNamespaces PrefixList` support (`0f20428`), verified bidirectionally with `signxml`
+  - Bidirectional SP Metadata `EntityDescriptor` / `SPSSODescriptor` parser (`parse_sp_metadata` + `SpMetadata::verifying_key`, `e134812`)
+  - Enveloped XML-DSig `AuthnRequest` signing & verify-then-reparse verifier (`build_signed_authn_request` / `verify_signed_authn_request`, `3284d33`)
+  - OASIS SAML 2.0 Single Logout (`saml/slo.mbt`: `LogoutRequest`, `LogoutResponse`, XML-DSig verification, expiry & comment-injection defense, `616e84a`)
+- **Verification**:
+  - 4-backend `moon check --deny-warn` & `moon test`: **`27/27` PASS** (23 unit tests + 4 `README.mbt.md` doc tests; debug on all 4 targets + `--release` on `wasm-gc` & `native`)
+  - Full Python differential oracle (`scripts/oracle_verify.py`) 100% PASS on both native `.exe` and Node.js `.js` release bundles
+  - Package archive: `_build/publish/delicious486-moonsaml-0.2.0.zip` (41 files, 86,886 bytes), 0 sensitive leaks
+  - Remote CI (`v0.2.0`), Mooncakes `0.2.0` publish, live `moon add delicious486/moonsaml@0.2.0` consumer check, and GitHub Release `v0.2.0`: executed immediately following commit #11.
+
+---
+
+## Historical Release `v0.1.0` (2026-12-23, Preserved)
+
+- **Release Tag / Commit**: `v0.1.0` (`3f2e3af`)
+- **GitHub Release**: https://github.com/delicious486/moonsaml/releases/tag/v0.1.0
+- **GitHub Actions CI**: https://github.com/delicious486/moonsaml/actions/runs/51338583484 (`ubuntu-latest` PASS, `windows-latest` PASS, `Independent Differential Oracles (Python + Go)` PASS)
+- **Mooncakes SHA-256**: `104c088a884377e71a2636863ef92b96c5d9abd59791d15f3e7f998ca31a27bb` (40 files; verified via `moon view` and live `moon add delicious486/moonsaml@0.1.0` 4-backend consumer)
 
 ---
 
