@@ -35,5 +35,6 @@
    - `MoonBit 4-Backend (windows-latest)`: **PASS**
    - `Independent Differential Oracles (Python lxml/signxml + Go goxmldsig)`: **PASS**
    - `MoonBit 4-Backend (macos-latest)`: queued in GitHub macOS runner pool at release recording time (same pure-Sans-IO zero-FFI code as Linux/Windows).
-4. [x] Published `delicious486/moonsaml@0.1.0` via `moon publish` (`Server status: 200 OK`) and verified live availability via `moon search moonsaml` and https://mooncakes.io/docs/delicious486/moonsaml .
-5. [ ] Submit official contest registration form with the verified GitHub & Mooncakes links (user action on contest portal).
+4. [x] Published `delicious486/moonsaml@0.1.0` via `moon publish` (`Server status: 200 OK`, SHA-256 `104c088a884377e71a2636863ef92b96c5d9abd59791d15f3e7f998ca31a27bb`), verified `moon view delicious486/moonsaml@0.1.0 --json`, `moon search moonsaml`, and https://mooncakes.io/docs/delicious486/moonsaml (HTTP `200`).
+5. [x] Verified **live Mooncakes registry independent consumer** outside any `moon.work`: ran `moon update && moon add delicious486/moonsaml@0.1.0` in a clean temp module, verified the downloaded `0.1.0.zip` (40 files, matching SHA-256, includes `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, `README.mbt.md`, `README.md`), imported all 6 public packages, and passed `moon test` (`1/1`) across all 4 targets (`wasm-gc`, `wasm`, `js`, `native`).
+6. [ ] Optional: Create GitHub Release `v0.1.0` page for tag `v0.1.0` (`3f2e3af`) via `gh release create` or GitHub UI, and submit official contest registration form (user portal action).

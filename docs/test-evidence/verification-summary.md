@@ -21,6 +21,7 @@
 | `README.mbt.md` Executable Doc Tests (`mbt check`) | 3 | 3 / 0 | Root package doc examples executed by `moon test` |
 | **Total `moon test` per target** | **23** | **23 / 0** | Identical across `wasm-gc`, `wasm`, `js`, `native` |
 | Extracted-Archive Independent Consumer Test | 1 | 1 / 0 | Standalone module importing all 6 public packages from unpacked `.zip` (`24/24` with member tests) |
+| Live Mooncakes Registry Consumer (`moon add delicious486/moonsaml@0.1.0`) | 1 | 1 / 0 | Clean temp module outside any `moon.work`; verified SHA-256 `104c088a...` + `LICENSE`/`NOTICE`/`THIRD_PARTY_NOTICES.md` + all 6 public packages across `wasm-gc`/`wasm`/`js`/`native` |
 | Python Independent Oracle — C14N (`lxml` + W3C vectors) | 22 | 22 / 0 | 20 byte-for-byte `lxml` cases + 2 W3C normative subset vectors (verified on both native `.exe` and JS `node`) |
 | Python Independent Oracle — XML-DSig (`signxml` + OpenSSL) | 11 suites + 14 neg/opt-in | 100% PASS | 6 `signxml -> MoonSAML` + 5 `MoonSAML -> signxml` + tamper/wrong-key/SHA-1 checks (both native and JS) |
 | Python Independent Oracle — SAML 2.0 & Weaponized Attacks | 10 attacks + 3 flows | 100% PASS | IdP Metadata + X.509 SHA-256 + bidirectional HTTP-Redirect + `signxml` SAML Response + XSW 1–8, Comment Injection, XXE (both native and JS) |

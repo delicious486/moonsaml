@@ -28,8 +28,9 @@
 
 - [x] Rename module to `delicious486/moonsaml` and set `repository = "https://github.com/delicious486/moonsaml"` in `moon.mod`.
 - [x] Push `main` & tag `v0.1.0` (`3f2e3af`) to https://github.com/delicious486/moonsaml and verify `.github/workflows/ci.yml` (run https://github.com/delicious486/moonsaml/actions/runs/51331128076 ): `ubuntu-latest` PASS, `windows-latest` PASS, `Independent Differential Oracles (Python lxml/signxml + Go goxmldsig)` PASS (`macos-latest` queued in GitHub runner pool at recording time).
-- [x] Publish `v0.1.0` to Mooncakes (`moon publish` -> `200 OK`) and verify live index via `moon search moonsaml` and https://mooncakes.io/docs/delicious486/moonsaml .
-- [ ] Complete formal contest registration on the contest portal (user action).
+- [x] Publish `v0.1.0` to Mooncakes (`moon publish` -> `200 OK`, SHA-256 `104c088a884377e71a2636863ef92b96c5d9abd59791d15f3e7f998ca31a27bb`) and verify live index via `moon view delicious486/moonsaml@0.1.0 --json`, `moon search moonsaml`, and https://mooncakes.io/docs/delicious486/moonsaml (HTTP `200`).
+- [x] Verify live Mooncakes registry consumer outside any `moon.work` (`moon update && moon add delicious486/moonsaml@0.1.0` -> imported all 6 public packages, verified `LICENSE`/`NOTICE`/`THIRD_PARTY_NOTICES.md` inside downloaded archive, passed `moon test` `1/1` on `wasm-gc`, `wasm`, `js`, `native`).
+- [ ] Optional polish: publish a GitHub Release page for tag `v0.1.0` (`3f2e3af`) and wait for GitHub's shared `macos-latest` runner queue to finish; then complete formal contest registration on the contest portal (official review outcome belongs to the organizer).
 
 ---
 
