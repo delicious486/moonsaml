@@ -51,6 +51,8 @@ pub fn parse_idp_metadata(String) -> IdpMetadata raise SamlError
 
 pub fn parse_saml_timestamp(String) -> Int64 raise SamlError
 
+pub fn parse_sp_metadata(String) -> SpMetadata raise SamlError
+
 pub fn percent_decode(String) -> String raise SamlError
 
 pub fn percent_encode(String) -> String
@@ -141,6 +143,7 @@ pub(all) struct SpMetadata {
   acs_services : Array[ServiceEndpoint]
   signing_cert_b64 : String?
 }
+pub fn SpMetadata::verifying_key(Self) -> @xmldsig.VerifyingKey? raise SamlError
 
 pub(all) struct ValidationPolicy {
   trusted_keys : Array[@xmldsig.VerifyingKey]

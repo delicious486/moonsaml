@@ -124,6 +124,7 @@ pub using @saml {
   parse_saml_timestamp,
   format_saml_timestamp,
   parse_idp_metadata,
+  parse_sp_metadata,
   render_sp_metadata,
   render_idp_metadata,
   percent_encode,

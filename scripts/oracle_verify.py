@@ -358,6 +358,26 @@ def run_saml_and_xsw_oracle(rsa_bundle, ec256_bundle):
     if mres["cert_summaries"][0]["sha256_fingerprint_hex"] != expected_fp:
         raise AssertionError("X.509 SHA-256 fingerprint mismatch")
 
+    # 1b. SP Metadata parsing with signing cert + encryption cert ignored
+    sp_meta_xml = (
+        '<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" '
+        'xmlns:ds="http://www.w3.org/2000/09/xmldsig#" entityID="https://sp.example.com/metadata">'
+        '<md:SPSSODescriptor AuthnRequestsSigned="true" WantAssertionsSigned="true" protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">'
+        f'<md:KeyDescriptor use="signing"><ds:KeyInfo><ds:X509Data><ds:X509Certificate>{rsa_cert_b64}</ds:X509Certificate></ds:X509Data></ds:KeyInfo></md:KeyDescriptor>'
+        f'<md:KeyDescriptor use="encryption"><ds:KeyInfo><ds:X509Data><ds:X509Certificate>{ec256_cert_b64}</ds:X509Certificate></ds:X509Data></ds:KeyInfo></md:KeyDescriptor>'
+        '<md:AssertionConsumerService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" Location="https://sp.example.com/acs" index="0" isDefault="true"/>'
+        '</md:SPSSODescriptor></md:EntityDescriptor>'
+    )
+    sp_mres = call_moonsaml({"op": "parse_sp_metadata", "xml": sp_meta_xml})
+    if (
+        not sp_mres.get("ok")
+        or sp_mres["sp_metadata"]["entity_id"] != "https://sp.example.com/metadata"
+        or sp_mres["sp_metadata"]["authn_requests_signed"] is not True
+        or sp_mres["signing_cert_sha256_fingerprint_hex"] != expected_fp
+        or len(sp_mres["sp_metadata"]["acs_services"]) != 1
+    ):
+        raise AssertionError(f"SP Metadata parse failed: {sp_mres}")
+
     # 2. HTTP-Redirect bidirectional (Python raw DEFLATE + RSA/ECDSA DER <-> MoonSAML)
     req_res = call_moonsaml({
         "op": "build_authn_request",

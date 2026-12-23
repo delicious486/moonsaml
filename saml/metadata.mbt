@@ -320,6 +320,133 @@ pub fn render_sp_metadata(meta : SpMetadata) -> String {
 }
 
 ///|
+fn parse_nonneg_int(s : String) -> Int32? {
+  let trimmed = s.trim().to_owned()
+  if trimmed == "" {
+    return None
+  }
+  let mut acc = 0
+  for i in 0..<trimmed.length() {
+    let c = trimmed[i]
+    if c < '0' || c > '9' {
+      return None
+    }
+    acc = acc * 10 + (c.to_int() - '0'.to_int())
+  }
+  Some(acc)
+}
+
+///|
+/// Extracts and parses the SP's X.509 signing public key (if `signing_cert_b64` is present).
+pub fn SpMetadata::verifying_key(
+  self : SpMetadata,
+) -> @xmldsig.VerifyingKey? raise SamlError {
+  match self.signing_cert_b64 {
+    Some(b64) if b64.trim().to_owned() != "" => {
+      let info = @xmldsig.parse_x509_certificate_base64(b64) catch {
+        err =>
+          raise SamlError::InvalidMetadata(
+            reason="invalid SP signing certificate: \{err}",
+          )
+      }
+      Some(info.verifying_key)
+    }
+    _ => None
+  }
+}
+
+///|
+/// Parses an OASIS SAML 2.0 Service Provider `md:EntityDescriptor` XML document
+/// containing `<md:SPSSODescriptor>`, ACS endpoints, and optional X.509 signing certificate.
+pub fn parse_sp_metadata(xml_str : String) -> SpMetadata raise SamlError {
+  let doc = @xml.parse(xml_str) catch {
+    err => raise SamlError::XmlError(message="\{err}")
+  }
+  let root = doc.root
+  if root.local_name != "EntityDescriptor" || root.namespace_uri != MD_NS {
+    raise SamlError::InvalidMetadata(
+      reason="expected md:EntityDescriptor root, got <\{root.qname()}>",
+    )
+  }
+  let entity_id = match root.get_attr("entityID") {
+    Some(v) if v != "" => v
+    _ => raise SamlError::InvalidMetadata(reason="missing entityID attribute")
+  }
+  let sp_descs = root.children_named("SPSSODescriptor", MD_NS)
+  if sp_descs.length() == 0 {
+    raise SamlError::InvalidMetadata(reason="missing md:SPSSODescriptor")
+  }
+  let desc = sp_descs[0]
+  let authn_requests_signed = desc
+    .get_attr("AuthnRequestsSigned")
+    .unwrap_or("false") ==
+    "true"
+  let want_assertions_signed = desc
+    .get_attr("WantAssertionsSigned")
+    .unwrap_or("false") ==
+    "true"
+
+  let acs_services : Array[ServiceEndpoint] = []
+  let acs_els = desc.children_named("AssertionConsumerService", MD_NS)
+  for el in acs_els {
+    let binding = el.get_attr("Binding").unwrap_or("")
+    let location = el.get_attr("Location").unwrap_or("")
+    if binding == "" || location == "" {
+      raise SamlError::InvalidMetadata(
+        reason="AssertionConsumerService missing Binding or Location attribute",
+      )
+    }
+    let index : Int32? = match el.get_attr("index") {
+      Some(raw) => parse_nonneg_int(raw)
+      None => None
+    }
+    let is_default : Bool? = match el.get_attr("isDefault") {
+      Some("true") => Some(true)
+      Some("false") => Some(false)
+      _ => None
+    }
+    acs_services.push({ binding, location, index, is_default, })
+  }
+
+  let mut signing_cert_b64 : String? = None
+  let key_descs = desc.children_named("KeyDescriptor", MD_NS)
+  for kd in key_descs {
+    let use_attr = kd.get_attr("use").unwrap_or("signing")
+    if use_attr != "signing" && use_attr != "" {
+      continue
+    }
+    let key_infos = kd.children_named("KeyInfo", @xmldsig.DSIG_NS)
+    for ki in key_infos {
+      let x509_datas = ki.children_named("X509Data", @xmldsig.DSIG_NS)
+      for xd in x509_datas {
+        let certs = xd.children_named("X509Certificate", @xmldsig.DSIG_NS)
+        for c in certs {
+          let raw_b64 = c.text_content().trim().to_owned()
+          // Validate DER/X.509 structure eagerly so malformed certificates are rejected early
+          let _ = @xmldsig.parse_x509_certificate_base64(raw_b64) catch {
+            err =>
+              raise SamlError::InvalidMetadata(
+                reason="invalid SP signing certificate: \{err}",
+              )
+          }
+          if signing_cert_b64 is None {
+            signing_cert_b64 = Some(raw_b64)
+          }
+        }
+      }
+    }
+  }
+
+  {
+    entity_id,
+    authn_requests_signed,
+    want_assertions_signed,
+    acs_services,
+    signing_cert_b64,
+  }
+}
+
+///|
 /// Renders a minimal OASIS SAML 2.0 IdP `md:EntityDescriptor` XML document.
 pub fn render_idp_metadata(
   entity_id : String,

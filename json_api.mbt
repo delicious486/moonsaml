@@ -329,6 +329,30 @@ pub fn eval_json_command(payload : String) -> String {
           "cert_summaries": Json(meta.cert_summaries),
         } : Json).stringify()
     }
+    "parse_sp_metadata" => {
+      let xml_str = match j_get_str(obj, "xml") {
+        Some(v) => v
+        None => return err_json("missing_field", "missing 'xml'")
+      }
+      let meta = @saml.parse_sp_metadata(xml_str) catch {
+        err => return err_json("metadata_error", "\{err}", detail=Json(err))
+      }
+      let fp : Json = match meta.signing_cert_b64 {
+        Some(b64) => {
+          let info = @xmldsig.parse_x509_certificate_base64(b64) catch {
+            err => return err_json("metadata_error", "\{err}", detail=Json(err))
+          }
+          Json(info.sha256_fingerprint_hex)
+        }
+        None => Json::null()
+      }
+      (
+        {
+          "ok": Json(true),
+          "sp_metadata": Json(meta),
+          "signing_cert_sha256_fingerprint_hex": fp,
+        } : Json).stringify()
+    }
     "encode_redirect" => {
       let xml_str = match j_get_str(obj, "xml") {
         Some(v) => v

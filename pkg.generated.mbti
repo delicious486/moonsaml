@@ -112,6 +112,8 @@ pub fn parse_saml_timestamp(String) -> Int64 raise @saml.SamlError
 
 pub fn parse_signing_key_pem(String) -> @xmldsig.SigningKey raise @xmldsig.DsigError
 
+pub fn parse_sp_metadata(String) -> @saml.SpMetadata raise @saml.SamlError
+
 pub fn parse_verifying_key_pem(String) -> @xmldsig.VerifyingKey raise @xmldsig.DsigError
 
 pub fn parse_x509_certificate_base64(String) -> @xmldsig.X509CertInfo raise @xmldsig.DsigError

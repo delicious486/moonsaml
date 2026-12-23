@@ -268,7 +268,7 @@ test "saml rejects non-Success StatusCode even when Response is validly signed" 
 }
 
 ///|
-test "saml SP metadata rendering is well-formed XML with expected endpoints" {
+test "saml SP metadata render and parse_sp_metadata roundtrip plus validation errors" {
   let sp : @saml.SpMetadata = {
     entity_id: "https://sp.example.com/metadata",
     authn_requests_signed: true,
@@ -280,14 +280,29 @@ test "saml SP metadata rendering is well-formed XML with expected endpoints" {
         index: Some(0),
         is_default: Some(true),
       },
+      {
+        binding: @saml.BINDING_HTTP_REDIRECT,
+        location: "https://sp.example.com/acs-alt",
+        index: Some(1),
+        is_default: Some(false),
+      },
     ],
     signing_cert_b64: None,
   }
   let xml_out = @saml.render_sp_metadata(sp)
-  let doc = @xml.parse(xml_out)
-  assert_eq(doc.root.local_name, "EntityDescriptor")
-  assert_eq(
-    doc.root.get_attr("entityID"),
-    Some("https://sp.example.com/metadata"),
-  )
+  let parsed = @saml.parse_sp_metadata(xml_out)
+  assert_eq(parsed, sp)
+  assert_eq(parsed.verifying_key(), None)
+
+  // Missing SPSSODescriptor must fail InvalidMetadata
+  try
+    @saml.parse_sp_metadata(
+      "<md:EntityDescriptor xmlns:md=\"urn:oasis:names:tc:SAML:2.0:metadata\" entityID=\"https://sp.example.com\"/>",
+    )
+  catch {
+    @saml.SamlError::InvalidMetadata(..) => ()
+    other => fail("expected InvalidMetadata, got \{other}")
+  } noraise {
+    _ => fail("expected missing SPSSODescriptor to fail")
+  }
 }
