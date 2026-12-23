@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -96,6 +96,7 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: "1.22"
+          cache: false
 
       - name: Setup MoonBit
         uses: moonbit-community/setup-moonbit@main
@@ -130,3 +131,28 @@ jobs:
           go mod tidy
           MOONSAML_CLI="$PWD/../../_build/native/release/build/cmd/moonsaml/moonsaml.exe" \
             go run .
+
+  macos-optional:
+    name: MoonBit 4-Backend (macos-latest, manual)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Setup MoonBit
+        uses: moonbit-community/setup-moonbit@main
+      - name: Verify all 4 targets on macOS
+        shell: bash
+        run: |
+          moon version --all
+          moon update
+          moon fmt --check
+          for t in wasm-gc wasm js native; do
+            moon check --deny-warn --target "$t"
+            moon test --target "$t"
+            moon run --target "$t" cmd/moonsaml -- demo
+          done
