@@ -63,7 +63,7 @@ pub fn parse_x509_certificate_der(BytesView) -> X509CertInfo raise DsigError
 
 pub fn parse_x509_certificate_pem(String) -> X509CertInfo raise DsigError
 
-pub fn sign_enveloped(String, String, SigningKey, sig_alg? : SignatureAlgorithm, digest_alg? : DigestAlgorithm, cert_b64? : String) -> String raise DsigError
+pub fn sign_enveloped(String, String, SigningKey, sig_alg? : SignatureAlgorithm, digest_alg? : DigestAlgorithm, cert_b64? : String, inclusive_prefixes? : Array[String]) -> String raise DsigError
 
 pub fn sign_raw_bytes(BytesView, SigningKey, SignatureAlgorithm) -> Bytes raise DsigError
 

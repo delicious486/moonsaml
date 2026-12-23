@@ -237,6 +237,7 @@ pub fn eval_json_command(payload : String) -> String {
       let sig_alg_str = j_get_str(obj, "sig_alg").unwrap_or("rsa-sha256")
       let dig_alg_str = j_get_str(obj, "digest_alg").unwrap_or("sha256")
       let cert_b64 = j_get_str(obj, "cert_b64").unwrap_or("")
+      let inc_prefixes = j_get_str_array(obj, "inclusive_prefixes")
       let sig_alg = match parse_sig_alg_name(sig_alg_str) {
         Some(a) => a
         None =>
@@ -260,6 +261,7 @@ pub fn eval_json_command(payload : String) -> String {
         sig_alg~,
         digest_alg~,
         cert_b64~,
+        inclusive_prefixes=inc_prefixes,
       ) catch {
         err => return err_json("dsig_error", "\{err}", detail=Json(err))
       }

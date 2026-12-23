@@ -130,7 +130,7 @@ pub fn render_idp_metadata(String, String, String, String, want_authn_requests_s
 
 pub fn render_sp_metadata(@saml.SpMetadata) -> String
 
-pub fn sign_enveloped(String, String, @xmldsig.SigningKey, sig_alg? : @xmldsig.SignatureAlgorithm, digest_alg? : @xmldsig.DigestAlgorithm, cert_b64? : String) -> String raise @xmldsig.DsigError
+pub fn sign_enveloped(String, String, @xmldsig.SigningKey, sig_alg? : @xmldsig.SignatureAlgorithm, digest_alg? : @xmldsig.DigestAlgorithm, cert_b64? : String, inclusive_prefixes? : Array[String]) -> String raise @xmldsig.DsigError
 
 pub fn verify_saml_response(String, @saml.ValidationPolicy) -> @saml.VerifiedAssertion raise @saml.SamlError
 

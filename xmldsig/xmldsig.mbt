@@ -578,6 +578,10 @@ fn find_signature_insert_offset(
 ///|
 /// Signs an XML element identified by `target_id` (or the root element when `target_id == ""`)
 /// using W3C XML-DSig 1.1 enveloped signature with Exclusive C14N 1.0, returning the signed XML.
+///
+/// When `inclusive_prefixes` is non-empty, emits `<ec:InclusiveNamespaces PrefixList="..."/>`
+/// inside the Exclusive C14N `<ds:Transform>` and preserves those namespace prefixes in the
+/// canonicalized target digest per RFC 3741 §3 (e.g., `["xs", "xsi"]` for typed SAML attributes).
 pub fn sign_enveloped(
   xml_str : String,
   target_id : String,
@@ -585,6 +589,7 @@ pub fn sign_enveloped(
   sig_alg~ : SignatureAlgorithm = RsaSha256,
   digest_alg~ : DigestAlgorithm = Sha256,
   cert_b64~ : String = "",
+  inclusive_prefixes~ : Array[String] = [],
 ) -> String raise DsigError {
   let doc = @xml.parse(xml_str) catch {
     err => raise DsigError::XmlParseError(message="\{err}")
@@ -609,15 +614,41 @@ pub fn sign_enveloped(
     matches[0]
   }
 
+  let clean_prefixes : Array[String] = []
+  for p in inclusive_prefixes {
+    let t = p.trim().to_owned()
+    if t != "" {
+      clean_prefixes.push(t)
+    }
+  }
   let ref_uri = if target_id == "" { "" } else { "#\{target_id}" }
-  let c14n_opts = @c14n.C14nOptions::exclusive()
-  let canon_target = @c14n.canonicalize_element(target_el, doc~, opts=c14n_opts)
+  let target_c14n_opts = @c14n.C14nOptions::exclusive(
+    inclusive_prefixes=clean_prefixes,
+  )
+  let canon_target = @c14n.canonicalize_element(
+    target_el,
+    doc~,
+    opts=target_c14n_opts,
+  )
   let digest_b64 = base64_encode(
     compute_digest(@utf8.encode(canon_target)[:], digest_alg)[:],
   )
 
+  let exc_transform_inner = if clean_prefixes.length() > 0 {
+    let sb = StringBuilder()
+    for i in 0..<clean_prefixes.length() {
+      if i > 0 {
+        sb.write_char(' ')
+      }
+      sb.write_string(clean_prefixes[i])
+    }
+    "<ec:InclusiveNamespaces xmlns:ec=\"\{EXC_C14N_NS}\" PrefixList=\"\{sb.to_string()}\"></ec:InclusiveNamespaces>"
+  } else {
+    ""
+  }
+
   // Construct canonical ds:SignedInfo (self-contained xmlns:ds so Exclusive C14N is invariant)
-  let signed_info_xml = "<ds:SignedInfo xmlns:ds=\"\{DSIG_NS}\"><ds:CanonicalizationMethod Algorithm=\"\{@c14n.URI_EXC_C14N_10}\"></ds:CanonicalizationMethod><ds:SignatureMethod Algorithm=\"\{sig_alg.uri()}\"></ds:SignatureMethod><ds:Reference URI=\"\{ref_uri}\"><ds:Transforms><ds:Transform Algorithm=\"\{URI_ENVELOPED_SIGNATURE}\"></ds:Transform><ds:Transform Algorithm=\"\{@c14n.URI_EXC_C14N_10}\"></ds:Transform></ds:Transforms><ds:DigestMethod Algorithm=\"\{digest_alg.uri()}\"></ds:DigestMethod><ds:DigestValue>\{digest_b64}</ds:DigestValue></ds:Reference></ds:SignedInfo>"
+  let signed_info_xml = "<ds:SignedInfo xmlns:ds=\"\{DSIG_NS}\"><ds:CanonicalizationMethod Algorithm=\"\{@c14n.URI_EXC_C14N_10}\"></ds:CanonicalizationMethod><ds:SignatureMethod Algorithm=\"\{sig_alg.uri()}\"></ds:SignatureMethod><ds:Reference URI=\"\{ref_uri}\"><ds:Transforms><ds:Transform Algorithm=\"\{URI_ENVELOPED_SIGNATURE}\"></ds:Transform><ds:Transform Algorithm=\"\{@c14n.URI_EXC_C14N_10}\">\{exc_transform_inner}</ds:Transform></ds:Transforms><ds:DigestMethod Algorithm=\"\{digest_alg.uri()}\"></ds:DigestMethod><ds:DigestValue>\{digest_b64}</ds:DigestValue></ds:Reference></ds:SignedInfo>"
 
   // Canonicalize SignedInfo explicitly to guarantee byte-for-byte W3C compliance
   let si_doc = @xml.parse(signed_info_xml) catch {
@@ -626,7 +657,7 @@ pub fn sign_enveloped(
   let canon_si = @c14n.canonicalize_element(
     si_doc.root,
     doc=si_doc,
-    opts=c14n_opts,
+    opts=@c14n.C14nOptions::exclusive(),
   )
   let sig_bytes = sign_raw_bytes(
     @utf8.encode(canon_si)[:],
@@ -640,7 +671,7 @@ pub fn sign_enveloped(
   } else {
     ""
   }
-  let sig_xml = "<ds:Signature xmlns:ds=\"\{DSIG_NS}\"><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"\{@c14n.URI_EXC_C14N_10}\"></ds:CanonicalizationMethod><ds:SignatureMethod Algorithm=\"\{sig_alg.uri()}\"></ds:SignatureMethod><ds:Reference URI=\"\{ref_uri}\"><ds:Transforms><ds:Transform Algorithm=\"\{URI_ENVELOPED_SIGNATURE}\"></ds:Transform><ds:Transform Algorithm=\"\{@c14n.URI_EXC_C14N_10}\"></ds:Transform></ds:Transforms><ds:DigestMethod Algorithm=\"\{digest_alg.uri()}\"></ds:DigestMethod><ds:DigestValue>\{digest_b64}</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>\{sig_b64}</ds:SignatureValue>\{key_info_xml}</ds:Signature>"
+  let sig_xml = "<ds:Signature xmlns:ds=\"\{DSIG_NS}\"><ds:SignedInfo><ds:CanonicalizationMethod Algorithm=\"\{@c14n.URI_EXC_C14N_10}\"></ds:CanonicalizationMethod><ds:SignatureMethod Algorithm=\"\{sig_alg.uri()}\"></ds:SignatureMethod><ds:Reference URI=\"\{ref_uri}\"><ds:Transforms><ds:Transform Algorithm=\"\{URI_ENVELOPED_SIGNATURE}\"></ds:Transform><ds:Transform Algorithm=\"\{@c14n.URI_EXC_C14N_10}\">\{exc_transform_inner}</ds:Transform></ds:Transforms><ds:DigestMethod Algorithm=\"\{digest_alg.uri()}\"></ds:DigestMethod><ds:DigestValue>\{digest_b64}</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>\{sig_b64}</ds:SignatureValue>\{key_info_xml}</ds:Signature>"
 
   let ins = find_signature_insert_offset(xml_str, target_el)
   let prefix = xml_str[:ins].to_owned()

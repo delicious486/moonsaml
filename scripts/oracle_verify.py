@@ -295,9 +295,43 @@ def run_xmldsig_oracle(rsa_bundle, ec256_bundle, ec384_bundle):
         if verified.signed_xml.get("ID") != "_dsig_a1":
             raise AssertionError(f"Direction B ({label}) signxml returned wrong signed element")
 
+    # Direction B with explicit InclusiveNamespaces PrefixList (SAML xsi:type="xs:string") -> signxml verifies
+    typed_xml = (
+        '<saml:Assertion xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" '
+        'xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
+        'ID="_dsig_pfx1" Version="2.0"><saml:Issuer>https://idp.example.com</saml:Issuer>'
+        '<saml:AttributeStatement><saml:Attribute Name="role">'
+        '<saml:AttributeValue xsi:type="xs:string">engineer</saml:AttributeValue>'
+        '</saml:Attribute></saml:AttributeStatement></saml:Assertion>'
+    )
+    pfx_res = call_moonsaml({
+        "op": "sign_enveloped",
+        "xml": typed_xml,
+        "target_id": "_dsig_pfx1",
+        "private_key_pem": rsa_priv_pem,
+        "sig_alg": "rsa-sha256",
+        "digest_alg": "sha256",
+        "cert_b64": rsa_cert_b64,
+        "inclusive_prefixes": ["xs", "xsi"],
+    })
+    if not pfx_res.get("ok") or 'PrefixList="xs xsi"' not in pfx_res["signed_xml"]:
+        raise AssertionError(f"InclusiveNamespaces sign_enveloped failed: {pfx_res}")
+    pfx_verified = XMLVerifier().verify(
+        pfx_res["signed_xml"].encode("utf-8"),
+        x509_cert=rsa_cert_pem.encode("ascii"),
+        expect_references=1,
+        id_attribute="ID",
+    )
+    if pfx_verified.signed_xml.get("ID") != "_dsig_pfx1":
+        raise AssertionError("signxml failed on MoonSAML InclusiveNamespaces signed XML")
+    # Also confirm MoonSAML verifies its own InclusiveNamespaces signature back
+    pfx_self = call_moonsaml({"op": "verify_dsig", "xml": pfx_res["signed_xml"], "cert_pem": rsa_cert_pem})
+    if not pfx_self.get("ok") or pfx_self["verified"]["inclusive_prefixes"] != ["xs", "xsi"]:
+        raise AssertionError(f"MoonSAML verify_dsig lost inclusive_prefixes: {pfx_self}")
+
     print(
         f"XML-DSIG ORACLE PASS: {len(dir_a_configs)} signxml->MoonSAML + "
-        f"{len(dir_b_configs)} MoonSAML->signxml bidirectional suites + SHA-1/tamper/wrong-key checks PASS"
+        f"{len(dir_b_configs) + 1} MoonSAML->signxml bidirectional suites (incl. InclusiveNamespaces PrefixList) + SHA-1/tamper/wrong-key checks PASS"
     )
 
 

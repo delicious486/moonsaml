@@ -201,3 +201,42 @@ test "xmldsig rejects SHA-1 digest by default and allows explicit allow_sha1 opt
   )
   assert_eq(ok.digest_algorithm, Sha1)
 }
+
+///|
+test "xmldsig sign_enveloped preserves InclusiveNamespaces PrefixList and verifies roundtrip" {
+  let scalar : Bytes = [
+    0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd,
+    0xee, 0xff, 0x01, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80, 0x90, 0xa0,
+    0xb0, 0xc0, 0xd0, 0xe0, 0xf0, 0x01,
+  ]
+  let sk = @xmldsig.SigningKey::Ecdsa(curve=P256, scalar~)
+  let vk = @xmldsig.VerifyingKey::Ecdsa(
+    curve=P256,
+    point=@ecdsa.PrivateKey::new(scalar[:], curve=P256).public().bytes(),
+  )
+  // `xs` is only referenced inside an xsi:type attribute value, so Exclusive C14N
+  // would prune `xmlns:xs` unless listed in InclusiveNamespaces PrefixList.
+  let xml_str = "<saml:Assertion xmlns:saml=\"urn:oasis:names:tc:SAML:2.0:assertion\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" ID=\"_inc_pfx_1\"><saml:Issuer>https://idp.example.com</saml:Issuer><saml:AttributeStatement><saml:Attribute Name=\"role\"><saml:AttributeValue xsi:type=\"xs:string\">admin</saml:AttributeValue></saml:Attribute></saml:AttributeStatement></saml:Assertion>"
+  let signed = @xmldsig.sign_enveloped(
+    xml_str,
+    "_inc_pfx_1",
+    sk,
+    sig_alg=EcdsaSha256,
+    digest_alg=Sha256,
+    inclusive_prefixes=["xs", "xsi"],
+  )
+  assert_true(signed.contains("PrefixList=\"xs xsi\""))
+  let doc = @xml.parse(signed)
+  let sigs = doc.find_elements_named("Signature", @xmldsig.DSIG_NS)
+  let verified = @xmldsig.verify_signature(
+    doc,
+    sigs[0],
+    @xmldsig.VerifyOptions::new([vk]),
+  )
+  assert_eq(verified.inclusive_prefixes, ["xs", "xsi"])
+  assert_true(
+    verified.canonicalized_target.contains(
+      "xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"",
+    ),
+  )
+}
